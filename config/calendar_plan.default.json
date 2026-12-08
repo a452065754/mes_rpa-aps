@@ -1,0 +1,30 @@
+{
+  "note": "出勤日历：总日历 + 车间。时段之间的空档视为休息；APS 任务按区域/工作中心命中车间，未命中用总日历。后台【出勤日历】页维护，保存即时生效。",
+  "global": {
+    "mode": "WEEKLY",
+    "workdays_per_week": 6,
+    "weekly_days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "monthly_dates": [],
+    "holidays": [],
+    "makeups": [],
+    "slots": [
+      {
+        "start": "08:00",
+        "end": "12:00"
+      },
+      {
+        "start": "13:00",
+        "end": "17:00"
+      }
+    ]
+  },
+  "shops": [],
+  "updated_at": ""
+}

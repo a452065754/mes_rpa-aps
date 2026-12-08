@@ -1,0 +1,233 @@
+{
+  "note": "工艺排产区分与限制参数。规则按顺序匹配：区域/工作中心/工序名称包含任一关键字即命中；params 为预留限制参数，后续限制只在引擎里按 key 读取，当前版本只做分类与展示。",
+  "rules": [
+    {
+      "key": "WW",
+      "label": "外委",
+      "area_keywords": [
+        "委外",
+        "外委",
+        "代加工"
+      ],
+      "work_center_keywords": [],
+      "op_keywords": [],
+      "color": "#7b4ab5",
+      "params": {}
+    },
+    {
+      "key": "TZ",
+      "label": "涂装",
+      "area_keywords": [
+        "涂装"
+      ],
+      "work_center_keywords": [
+        "涂装"
+      ],
+      "op_keywords": [],
+      "color": "#1f77b4",
+      "params": {}
+    },
+    {
+      "key": "HJ",
+      "label": "焊接",
+      "area_keywords": [
+        "焊接",
+        "焊装"
+      ],
+      "work_center_keywords": [
+        "焊接",
+        "焊装"
+      ],
+      "op_keywords": [],
+      "color": "#e07a1f",
+      "params": {}
+    },
+    {
+      "key": "CY",
+      "label": "冲压",
+      "area_keywords": [
+        "冲压"
+      ],
+      "work_center_keywords": [
+        "下料",
+        "剪切"
+      ],
+      "op_keywords": [],
+      "color": "#2a9d55",
+      "params": {}
+    },
+    {
+      "key": "PK",
+      "label": "包装",
+      "area_keywords": [
+        "包装",
+        "装配"
+      ],
+      "work_center_keywords": [],
+      "op_keywords": [],
+      "color": "#c2185b",
+      "params": {
+        "enabled": true,
+        "exclude_forecast": true,
+        "finish_ahead_days": 2,
+        "pack_lead_days": 0.5,
+        "pack_workdays_max": 30,
+        "source": "STEP1_DEMAND",
+        "flow_match_keys": [
+          "cus_code",
+          "sxd_name",
+          "inv_code"
+        ],
+        "type_by_bzfs": {
+          "0": "PACK",
+          "1": "PACK",
+          "2": "LINE",
+          "3": "PACK"
+        },
+        "type_labels": {
+          "PACK": "包装班包装",
+          "LINE": "线边出货",
+          "NONE": "未匹配货流"
+        },
+        "qty_formula": "ORDER_QTY_MINUS_COMPLETE_QTY",
+        "line_side": {
+          "create_task": false,
+          "note": "母件完工即出货，不再分装"
+        },
+        "worktime": {
+          "exact_key": [
+            "des_gid",
+            "inv_code"
+          ],
+          "fallback_by_bzfs": {
+            "0": "国内包装",
+            "1": "海外包装",
+            "3": "涂装包装"
+          },
+          "final_fallback": "",
+          "sph_unit": "MINUTES_PER_PIECE",
+          "beat_formula": "SPH*60/PY",
+          "capacity_formula": "60*PY/SPH",
+          "hours_formula": "QTY*SPH/PY/60",
+          "default_sph": 0,
+          "default_py": 1,
+          "resource_prefix": "包装班-"
+        },
+        "capacity": {
+          "enabled": true,
+          "shift_hours": 8.0,
+          "shift_mode": "SINGLE",
+          "std_manning": 49,
+          "start_time": "08:00",
+          "calendar": {
+            "mode": "WEEKLY",
+            "workdays_per_week": 6,
+            "weekly_days": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "monthly_dates": [],
+            "holidays": "",
+            "makeups": "",
+            "note": "阶段54：总日历=全厂默认规则+节假日/补班日；默认单休=每周6天(周一~周六，休周日)。by_mode[方式].calendar.follow_global=true 继承总日历，只追加本组节假日/补班日；false 时用本组 mode/weekly/monthly。优先级：班组补班>班组放假>总日历补班>总日历放假>周/月规则。日期支持 2026-10-01~2026-10-08 跨月跨年区间",
+            "follow_global": false
+          },
+          "by_mode": {
+            "国内包装": {
+              "enabled": true,
+              "shift_hours": 8.0,
+              "shift_mode": "SINGLE",
+              "std_manning": 10,
+              "start_time": "08:00",
+              "calendar": {
+                "follow_global": true,
+                "mode": "WEEKLY",
+                "workdays_per_week": 6,
+                "weekly_days": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "monthly_dates": [],
+                "holidays": "",
+                "makeups": ""
+              },
+              "team": "国内线"
+            },
+            "海外包装": {
+              "enabled": true,
+              "shift_hours": 8.0,
+              "shift_mode": "SINGLE",
+              "std_manning": 30,
+              "start_time": "08:00",
+              "calendar": {
+                "follow_global": true,
+                "mode": "WEEKLY",
+                "workdays_per_week": 6,
+                "weekly_days": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "monthly_dates": [],
+                "holidays": "",
+                "makeups": ""
+              },
+              "team": "NCIC线"
+            },
+            "涂装包装": {
+              "enabled": true,
+              "shift_hours": 8.0,
+              "shift_mode": "SINGLE",
+              "std_manning": 5,
+              "start_time": "08:00",
+              "calendar": {
+                "follow_global": true,
+                "mode": "WEEKLY",
+                "workdays_per_week": 6,
+                "weekly_days": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "monthly_dates": [],
+                "holidays": "",
+                "makeups": ""
+              },
+              "team": "涂装包装A班"
+            }
+          },
+          "note": "阶段49：产能约束按包装方式（国内/海外/涂装）分开，三组各自独立人力池与出勤窗口，互不挤占；未单独配置的组继承顶层参数"
+        },
+        "child_group": {
+          "zp_code": "ZP",
+          "zp_gid": "4028809a7ad21579017ae75654860109",
+          "note": "阶段77：ZP=包装装配件(MBB_MRL_GROUP)。订单物料在ZP组→包装子件取BOM直接子件(首个有名称的)；否则为物料本身。包装工时始终用总成物料匹配HP_BZGS，子件仅标识报工对象。"
+        },
+        "mrp_top_worktime": true,
+        "top_workday_hours": 8,
+        "top_worktime_max_days": 365
+      }
+    }
+  ],
+  "fallback": {
+    "key": "QT",
+    "label": "其他",
+    "color": "#777777",
+    "params": {}
+  },
+  "updated_at": "2026-11-27 14:07:12"
+}

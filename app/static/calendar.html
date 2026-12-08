@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>出勤设置 · 统一维护</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--line:#e3e6ea;--txt:#1f2329;--mut:#646a73;--pri:#3370ff;--warn:#d83931;--ok:#34b359}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Microsoft YaHei",Segoe UI,sans-serif}
+.wrap{max-width:1320px;margin:0 auto;padding:18px}
+h1{font-size:18px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+h2{font-size:15px;margin:0 0 10px}h3{font-size:13px;margin:0 0 8px}
+a{color:var(--pri);text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{margin-left:auto}
+button{background:var(--pri);color:#fff;border:0;border-radius:5px;padding:6px 14px;cursor:pointer;font-size:13px}
+button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+button.danger{background:#fff;color:var(--warn);border:1px solid var(--warn)}
+button.mini{padding:3px 9px;font-size:12px}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{border:1px solid var(--line);border-radius:5px;padding:5px 8px;font-size:13px;font-family:inherit}
+input[type=checkbox],input[type=radio]{width:auto}
+.mut{color:var(--mut);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f2f3f5}
+.tag{display:inline-block;padding:1px 7px;border-radius:3px;background:#eef2ff;color:var(--pri);margin:2px 3px 2px 0}
+.tag.g{background:#eaf7ee;color:#1a7f37}.tag.o{background:#fff1e0;color:#b26a00}
+.slot{display:inline-flex;gap:5px;align-items:center;margin:2px 12px 2px 0;background:#f5f7fa;border:1px solid var(--line);border-radius:5px;padding:3px 6px}
+.slot input{width:74px;padding:2px 5px}
+.chk-grid{display:flex;flex-wrap:wrap;gap:2px 10px;max-height:104px;overflow:auto;border:1px solid var(--line);border-radius:5px;padding:6px;background:#fff}
+.chk-grid label{white-space:nowrap;font-size:12px}
+.field{margin:6px 0}.field>label{display:inline-block;min-width:88px;color:var(--mut)}
+.combo{position:relative;display:inline-block;vertical-align:top}
+.combo>input{width:760px;max-width:calc(100vw - 180px)}
+.combo-drop{display:none;position:absolute;z-index:60;left:0;top:100%;margin-top:2px;width:100%;max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:5px;box-shadow:0 8px 20px rgba(31,35,41,.18)}
+.combo-item{padding:5px 9px;cursor:pointer;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid #f2f3f5}
+.combo-item:hover{background:#f5f8ff}.combo-item.on{background:#e8f0ff;color:var(--pri);font-weight:600}
+.combo-empty{padding:8px 10px;color:var(--mut);font-size:12px}
+.months{display:flex;gap:6px;flex-wrap:wrap}
+.month{padding:6px 14px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
+.month.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.month .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-left:5px}
+.month.on .dot{background:#fff}
+.shop-list{display:block;margin-bottom:10px}
+.shop-card{border:1px solid var(--line);border-radius:6px;background:#fff;padding:7px 11px;margin-bottom:7px;font-size:13px}
+.shop-card.on{border-color:var(--pri);background:#f5f8ff}
+.shop-card-hd{display:flex;align-items:center;gap:8px}
+.shift-list{display:block;margin-bottom:10px}
+.shift-card{border:1px solid var(--line);border-radius:6px;background:#fff;padding:7px 11px;margin-bottom:7px;font-size:13px}
+.shift-card.on{border-color:var(--pri);background:#f5f8ff}
+.shift-card-hd{display:flex;align-items:center;gap:8px}
+.shop-card-hd b{font-weight:600}
+.shop-line{display:flex;gap:8px;margin-top:4px;font-size:12px;line-height:1.5}
+.shop-lb{color:#888;min-width:64px;flex:0 0 64px}
+.shop-val{flex:1;word-break:break-all}
+.banner{background:#fff7e6;border:1px solid #ffd591;color:#8a5a00;padding:8px 12px;border-radius:6px;margin-bottom:12px}
+#msg{position:fixed;right:16px;bottom:16px;background:#1f2329;color:#fff;padding:9px 14px;border-radius:6px;opacity:0;transition:opacity .2s;z-index:99;max-width:420px}
+#msg.on{opacity:.95}
+.weekdays label{margin-right:9px;white-space:nowrap}
+.date-field>input{flex:1;min-width:200px}
+.date-field .mut{white-space:nowrap}
+.year-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.mo{border:1px solid var(--line);border-radius:6px;padding:7px;background:#fff}
+.mo.now{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.mo h4{font-size:12px;margin:0 0 4px;text-align:center;color:var(--mut)}
+.mo table{table-layout:fixed;font-size:11px}
+.mo th,.mo td{border:0;padding:1px;text-align:center;height:20px;color:var(--txt)}
+.mo th{background:transparent;color:var(--mut);font-weight:400}
+.mo th.wk,.mo td.wk{width:30px;background:#fafbfc;color:var(--mut);font-size:10px;border-right:1px solid var(--line);font-weight:400}
+.mo td.wk{font-weight:600;color:#4e5969}
+.mo td.work{background:#9acd32;color:#173000;border-radius:3px}
+.mo td.rest{background:#f2f3f5;color:#a6abb3;border-radius:3px}
+.mo td.holi{background:#e57373;color:#fff;border-radius:3px}
+.mo td.make{background:#ffb74d;color:#5a3a00;border-radius:3px;font-weight:600}
+.mo td.pick{cursor:pointer}
+.mo td.pick:hover{outline:2px solid var(--pri)}
+.mo td.sel{background:var(--pri);color:#fff;border-radius:3px;font-weight:600}
+.mo td.other{box-shadow:inset 0 0 0 1px #b26a00;border-radius:3px}
+.legend span{display:inline-block;margin-right:12px;font-size:11px;color:var(--mut)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px}
+/* 浏览模式（阶段 76）：?view=1 只读出勤，仅异常可改；隐藏所有出勤编辑入口 */
+body.viewer .admin-only{display:none!important}
+.viewer-banner{background:#eef2ff;border:1px solid #c7d6ff;color:#2749a8;padding:7px 12px;border-radius:6px;margin-bottom:12px;font-size:12px}
+#dateModal{position:fixed;inset:0;background:rgba(31,35,41,.45);display:none;z-index:200;align-items:center;justify-content:center}
+#dateModal.on{display:flex}
+.date-panel{background:#fff;border-radius:10px;width:min(1180px,96vw);max-height:92vh;overflow:auto;padding:16px}
+.date-panel .hd{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.login{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:20px;max-width:360px;margin:60px auto}
+.shift-row{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:5px 0;background:#fcfdff}
+.shift-row .hd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.break-tag{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;max-width:100%;background:#fff1e0;border:1px solid #ffd591;border-radius:4px;padding:2px 5px;margin:2px 4px 2px 0}
+.break-tag input{width:112px;flex:0 0 112px;padding:1px 4px;font-size:12px}
+.shift-row .hd input[type=time]{width:112px;flex:0 0 112px}
+.team-box{border:1px solid var(--line);border-radius:6px;padding:8px;margin:5px 0;background:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.tab{padding:9px 18px;cursor:pointer;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;font-size:14px;color:var(--mut);user-select:none}
+.tab:hover{color:var(--pri)}
+.tab.on{background:#fff;border-color:var(--line);color:var(--pri);font-weight:600}
+/* 出勤方案按钮：生效=绿色底，选中=蓝框加粗，两者兼具=深绿底蓝框 */
+#schemeTabs button{background:#fff;color:var(--mut);border:1px solid var(--line);border-bottom:2px solid transparent;padding:6px 16px}
+#schemeTabs button:hover{border-color:var(--pri);color:var(--pri)}
+#schemeTabs button.on{color:var(--pri);border-color:var(--pri);border-bottom-color:var(--pri);font-weight:600;background:#f5f8ff}
+#schemeTabs button.eff{background:var(--ok);color:#fff;border-color:var(--ok);font-weight:600}
+#schemeTabs button.on.eff{background:var(--ok);color:#fff;border-color:var(--pri);border-bottom-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+#schemeTabs button .srename{margin-left:6px;font-size:11px;opacity:.75;cursor:pointer;text-decoration:underline}
+.mo.can-month{cursor:pointer}
+.mo.can-month:hover{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+.mo.active-month h4{color:var(--pri);font-weight:600}
+.wc-cls{padding:2px 8px;font-size:12px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--mut);cursor:pointer}
+.wc-cls.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.wc-group{border:1px dashed var(--line);border-radius:5px;padding:5px;margin-bottom:6px}
+.wc-group-hd{font-weight:600;color:var(--mut);font-size:12px;margin-bottom:3px}
+.exc-card{border:1px solid var(--line);border-radius:6px;background:#fff;padding:7px 11px;margin-bottom:7px;font-size:13px}
+.exc-card.on{border-color:var(--pri);background:#f5f8ff}
+.exc-line{margin-top:3px}
+.exc-lb{display:inline-block;min-width:66px;color:var(--mut)}
+.exc-tag{display:inline-block;border-radius:4px;padding:1px 6px;font-size:12px;margin-right:6px}
+.exc-tag.mold{background:#fff1e6;color:#a35b00;border:1px solid #f0c9a0}
+.exc-tag.wc{background:#fdecec;color:#a33;border:1px solid #f0c0c0}
+.exc-tag.ext{background:#eef4ff;color:#3563a3;border:1px solid #c5d8f5}
+.exc-tag.man{background:#eef7ee;color:#367a36;border:1px solid #cfe6cf}
+.period-row{display:inline-flex;align-items:center;gap:5px;background:#f4f7fb;border:1px solid #dbe3ef;border-radius:4px;padding:2px 6px;margin:2px 4px 2px 0;font-size:12px}
+.period-edit{border:1px dashed var(--pri);border-radius:6px;padding:7px;margin-top:5px;background:#fafcff;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap" id="app" style="display:none">
+  <h1><span id="pageTitle">出勤设置 · 统一维护</span>
+    <span id="calVerTag" class="tag" style="cursor:help" title="版本读取中…">版本…</span>
+    <a class="spacer" href="/">← 返回自动排产主页面</a>
+  </h1>
+  <div class="viewer-banner" id="viewerBanner" style="display:none">👀 浏览模式：出勤日历/班次/车间/工作中心仅供查看，不可修改；<b>异常日历可登记与修改</b>，保存后 APS 即时生效。</div>
+  <div class="mut" style="margin-bottom:12px">维护顺序：总日历 → 班次 → 车间 → 班组/工作中心 → 异常日历。时段优先级：工作中心特殊配置 → 班组（可单独设单班/双班、挂班次或时段）→ 车间（挂班次）→ 总日历；出勤日始终继承车间 / 总日历。异常日历（模具维修 / 工位异常）独立于出勤日历，保存即时生效。</div>
+  <div id="msg"></div>
+
+  <div class="card" id="schemeBar" style="display:none;margin-bottom:10px">
+    <div class="row"><b>出勤方案</b><span class="mut" id="schemeHint">同一批订单可用不同方案各算一套负荷</span></div>
+    <div class="sheets" id="schemeTabs" style="margin-top:6px"></div>
+  </div>
+  <div class="tabs">
+    <div class="tab on" data-tab="cal" onclick="switchTab('cal')">日历总览</div>
+    <div class="tab" data-tab="shift" onclick="switchTab('shift')">班次维护</div>
+    <div class="tab" data-tab="shop" onclick="switchTab('shop')">车间 / 工作中心</div>
+    <div class="tab" data-tab="exc" onclick="switchTab('exc')">异常日历</div>
+  </div>
+
+  <div id="tab-cal" class="tab-pane">
+    <div class="card">
+      <div class="row">
+        <b>出勤配置月份</b>
+        <select id="monthPick" onchange="switchMonth(this.value)" style="min-width:140px"></select>
+        <span class="mut" id="monthHint"></span>
+        <span class="spacer mut" id="updated"></span>
+        <button class="ghost mini admin-only month-only" onclick="addMonth()">+ 新增月份</button>
+        <button class="ghost mini admin-only month-only" onclick="copyMonth()">复制当前月到…</button>
+      </div>
+      <div id="yearOverview" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">总日历（全厂默认）</h2>
+        <span class="spacer mut">所有工作中心的兜底配置 · 点【✎ 编辑】展开修改</span>
+        <button class="ghost mini admin-only" id="gEditBtn" onclick="toggleGlobal()">✎ 编辑</button>
+        <button class="ghost" onclick="preview('')">预览某日</button>
+      </div>
+      <div id="globalView"></div>
+      <div id="globalEditor" class="admin-only" style="display:none">
+        <div class="field"><label>出勤日规则</label>
+          <select id="gMode" onchange="renderGlobalRules();renderYearOverview()">
+            <option value="WEEKLY">按每周（周几）</option><option value="MONTHLY">按每月（日号）</option>
+          </select>
+        </div>
+        <div class="field" id="gWeekBox"><label>每周出勤</label><span class="weekdays" id="gWeek"></span></div>
+        <div class="field" id="gMonthBox" style="display:none"><label>每月出勤日</label><input id="gMonth" placeholder="如 1,2,3,4,5,6,8,9" size="60" oninput="renderYearOverview()"></div>
+        <div class="field date-field"><label>节假日</label><input id="gHolidays" placeholder="如 2026-10-01~2026-10-08, 2026-12-28" size="60"><button class="ghost mini" onclick="openDatePick('gHolidays','holi')">📅 日历选择</button><span class="mut">可在日历上直接点选，支持区间 a~b</span></div>
+        <div class="field date-field"><label>补班日</label><input id="gMakeups" placeholder="如 2026-10-11, 2027-01-03" size="60"><button class="ghost mini" onclick="openDatePick('gMakeups','make')">📅 日历选择</button><span class="mut">补班优先于放假</span></div>
+        <div class="field"><label>默认出勤时段</label>
+          <span id="gSlots"></span><button class="ghost mini" onclick="addSlot('gSlots')">+ 加时段</button>
+        </div>
+        <div class="row" style="margin-top:8px"><span class="spacer"></span><button class="ghost mini" onclick="closeGlobal()">收起</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-shift" class="tab-pane" style="display:none">
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">班次维护</h2>
+        <span class="spacer mut">点班次卡片的【✎ 编辑】或【+ 新建班次】展开；出勤时段 = 下班 − 上班 − 休息段</span>
+        <button class="ghost mini admin-only" onclick="addShift()">+ 新建班次</button>
+        <button class="ghost mini admin-only" onclick="importAttShifts()">从考勤库导入班次</button>
+      </div>
+      <div class="shift-list" id="shiftList"></div>
+      <div id="shiftEditor"></div>
+    </div>
+  </div>
+
+  <div id="tab-shop" class="tab-pane" style="display:none">
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">车间维护</h2>
+        <span class="spacer mut">点车间卡片【✎ 编辑】展开；班组可在编辑面板里单独设单班/双班与出勤时段</span>
+        <button class="ghost admin-only" onclick="addShop()">+ 新建车间</button>
+      </div>
+      <div class="shop-list" id="shopList"></div>
+      <div id="shopEditor"></div>
+    </div>
+
+    <div class="card admin-only">
+      <div class="row">
+        <h2 style="margin:0">工作中心特殊出勤</h2>
+        <span class="spacer mut">默认继承所属车间出勤；只有例外的工位才在这里单独配</span>
+      </div>
+      <div class="mut" style="margin:4px 0 8px">左边选工作中心，右边设时段；清除自定义即恢复跟随车间。</div>
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1;min-width:280px">
+          <input id="wcFilter" placeholder="筛选工作中心…" size="22" oninput="renderWcPick()" style="margin-bottom:4px">
+          <div class="chk-grid" id="wcPick" style="max-height:180px"></div>
+          <div class="mut" id="wcPickInfo" style="margin-top:3px"></div>
+        </div>
+        <div style="flex:1;min-width:300px;border-left:1px solid var(--line);padding-left:12px">
+          <div class="row"><b id="wcEditName">（未选工作中心）</b>
+            <label class="mut"><input type="checkbox" id="wcInherit" onchange="saveWcCfg()"> 跟随车间出勤</label></div>
+          <div id="wcEditSlots" style="margin:6px 0"></div>
+          <button class="ghost mini" onclick="addWcSlot()">+ 加时段</button>
+          <button class="ghost mini" onclick="clearWcCfg()">清除自定义</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-exc" class="tab-pane" style="display:none">
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">异常日历维护</h2>
+        <span class="spacer mut">模具维修 / 工位异常期间禁排；点卡片【✎ 编辑】展开 · 工位异常按 PMBF_WORK_CELL 工位判定，自动切非默认工艺，无备选则顺延</span>
+        <button class="ghost mini" onclick="addExc()">+ 新建异常</button>
+        <button class="ghost mini" onclick="showExcImport()">对接说明</button>
+      </div>
+      <div class="mut" style="margin:4px 0 10px">
+        异常记录按月历区间生效（闭区间），与出勤日历独立；模具异常按关联零件禁排，工位异常按 PMBF_WORK_CELL 工位（生产线类型工作中心下的工位）禁排。
+        后期对接其他系统可用 <code>POST /api/exception-calendar/import</code> 推送（幂等、不覆盖手工记录）。
+      </div>
+      <div id="excList"></div>
+      <div id="excEditor"></div>
+    </div>
+  </div>
+
+  <div class="card row">
+    <button id="mainSaveBtn" onclick="save()">保存（立即生效）</button>
+    <button class="ghost admin-only" onclick="reset()">恢复默认</button>
+    <button class="ghost" onclick="load()">重新加载</button>
+    <span class="spacer mut" id="optInfo"></span>
+  </div>
+</div>
+
+<div class="login" id="loginBox">
+  <h2>后台登录</h2>
+  <div class="mut" style="margin-bottom:10px">出勤设置属后台配置，请输入后台密码</div>
+  <input type="password" id="pw" placeholder="后台密码" size="24" onkeydown="if(event.key==='Enter')doLogin()">
+  <button style="margin-left:6px" onclick="doLogin()">登录</button>
+  <div class="mut" style="margin-top:10px"><a href="/">← 返回主页面</a></div>
+</div>
+
+<div id="dateModal">
+  <div class="date-panel">
+    <div class="hd"><h2 style="margin:0" id="pickTitle">选择日期</h2>
+      <button class="ghost mini" onclick="pickYear(-1)">← 上一年</button><b id="pickYear"></b><button class="ghost mini" onclick="pickYear(1)">下一年 →</button>
+      <span class="mut">点击日期切换选中；同一天自动从另一类中移除</span>
+      <span class="spacer"></span><button class="ghost mini" onclick="pickClear()">清空</button><button onclick="pickDone()">完成</button></div>
+    <div class="year-grid" id="pickGrid"></div>
+  </div>
+</div>
+
+<script>
+const WEEK=['周一','周二','周三','周四','周五','周六','周日'];
+/* 浏览模式（阶段 76）：?view=1 免密进入，只读出勤 + 异常可改。viewer token 不写入持久存储。 */
+const VIEWER=new URLSearchParams(location.search).get('view')==='1';
+let token=VIEWER?'':(sessionStorage.getItem('cal_admin_token')||'');
+let noAuth=false;           // 后台开关 CALENDAR_NO_AUTH：1=免密，0=恢复密码
+let full=null;              // 完整配置（含 schemes / months）
+let plan=null;              // 当前编辑方案的单套配置 {global,shifts,shops,work_center_cal}
+let curMonth='';            // 兼容旧字段（方案版下=当前方案名）
+let curScheme='方案1';      // 当前编辑出勤方案
+let schemeList=[];          // 方案列表
+let schemeLabels={};        // 方案自定义显示名 {内部key:名称}
+let opts={areas:[],work_centers:[],work_cells:[],att_groups:[],shifts:[],molds:[]};
+let shopShowUsed=[];        // 各车间「显示被占用WC」开关（UI态）
+let wcSelName='';           // 工作中心特殊配置当前选中
+let selShop=0;              // 当前选中的车间索引
+let shopOpen=false;         // 车间编辑面板是否展开（添加/点选时才显示）
+let selShift=0;             // 当前选中的班次索引
+let shiftOpen=false;        // 班次编辑面板是否展开（添加/点选时才显示）
+let globalOpen=false;       // 总日历编辑面板是否展开（点【✎ 编辑】才显示）
+let curTab='cal';           // 当前页签：cal / shift / shop
+const WC_CLASS_LABEL={0:'生产',1:'仓库',2:'线边',3:'生产存储',9:'库位'};  // PMBF_WORK_CENTER.CLASS_FLAG
+let wcClassFilter='';       // 工作中心分类筛选，''=全部
+let excCfg={records:[]};    // 异常日历配置（独立于按月出勤配置）
+let excOpen=false;          // 异常编辑面板是否展开
+let selExc=-1;              // 当前编辑的异常记录索引
+
+function msg(t){const m=document.getElementById('msg');m.textContent=t;m.classList.add('on');clearTimeout(msg._t);msg._t=setTimeout(()=>m.classList.remove('on'),2600);}
+function err(e){msg('错误：'+(e&&e.detail||e&&e.message||e));}
+async function api(u,o){o=o||{};o.headers=Object.assign({},o.headers||{});if(token)o.headers['X-Admin-Token']=token;
+  const r=await fetch(u,o);let d;try{d=await r.json()}catch{d={}}
+  if(r.status===401){if(VIEWER){msg('浏览会话已过期，正在刷新…');setTimeout(()=>location.reload(),1200);}else showLogin();throw new Error('登录已过期，请重新打开页面')}
+  if(!r.ok)throw(d.detail?{detail:d.detail}:new Error('请求失败 '+r.status));return d;}
+function showLogin(){document.getElementById('app').style.display='none';document.getElementById('loginBox').style.display='block';}
+function showApp(){document.getElementById('loginBox').style.display='none';document.getElementById('app').style.display='block';
+  if(VIEWER){document.body.classList.add('viewer');const b=document.getElementById('viewerBanner');if(b)b.style.display='';
+    const t=document.getElementById('pageTitle');if(t)t.textContent='出勤查看 · 浏览模式';}}
+async function doLogin(){try{const d=await api('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:document.getElementById('pw').value})});
+  token=d.token;sessionStorage.setItem('cal_admin_token',token);showApp();await init();}catch(e){err(e)}}
+/* 浏览模式免密取 token；仅内存保存，刷新/关闭即失效 */
+async function enterViewer(){const d=await fetch('/api/view/enter',{method:'POST'}).then(r=>r.json());token=d.token;showApp();await init();}
+/* 浏览模式：出勤编辑入口统一拦截（只读） */
+function readOnlyGuard(){if(VIEWER){msg('浏览模式仅可查看出勤，异常登记可修改');return true;}return false;}
+
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function joinDates(v){if(Array.isArray(v))return v.join(', ');return v||'';}
+function splitDates(s){if(Array.isArray(s))return s;return String(s||'').split(/[,，;；\n\r]+/).map(x=>x.trim()).filter(Boolean);}
+function fmtSlots(slots){return (slots||[]).map(s=>`<span class="slot"><input type="time" value="${s.start}" data-k="start"><span class="mut">→</span><input type="time" value="${s.end==='24:00'?'23:59':s.end}" data-k="end"><button class="danger mini" onclick="this.parentNode.remove()">×</button></span>`).join('')||'<span class="mut">（未配置，继承上层）</span>';}
+function addSlot(boxId){const box=document.getElementById(boxId);box.insertAdjacentHTML('beforeend',fmtSlots([{start:'08:00',end:'12:00'}]));}
+function readSlots(boxId){const box=document.getElementById(boxId);if(!box)return[];
+  return [...box.querySelectorAll('.slot')].map(s=>{const a=s.querySelector('[data-k=start]'),b=s.querySelector('[data-k=end]');
+    return {start:a?a.value:'',end:b?(b.value==='23:59'?'24:00':b.value):''};}).filter(s=>s.start&&s.end);}
+
+/* ===== 日历点选与年度总览 ===== */
+const MONTH_CN=['一月','二月','三月','四月','五月','六月','七月','八月','九月','十月','十一月','十二月'];
+const WD_CN=['日','一','二','三','四','五','六'];
+const PICK_OTHER={gHolidays:'gMakeups',gMakeups:'gHolidays',sHoli:'sMake',sMake:'sHoli'};
+const PICK_LABEL={gHolidays:'总日历 · 节假日',gMakeups:'总日历 · 补班日',sHoli:'车间 · 额外放假',sMake:'车间 · 补班日'};
+let overviewYear=0,pickCtx=null;
+function isoDay(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+/* ISO 周：周一为一周起点，含当年第一个周四的那一周为 W01；跨年周带年份前缀 */
+function isoWeekLabel(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));
+  const wd=t.getUTCDay()||7;const thu=new Date(t);thu.setUTCDate(t.getUTCDate()+4-wd);
+  const y0=thu.getUTCFullYear(),jan1=new Date(Date.UTC(y0,0,1));
+  const n=Math.ceil(((thu-jan1)/86400000+1)/7);
+  return (y0!==d.getFullYear()?y0+'·':'')+'W'+String(n).padStart(2,'0');}
+function parseDaySet(v){const out=new Set();
+  String(v||'').split(/[,，;；\n\r]+/).forEach(p=>{p=p.trim();if(!p)return;
+    const m=p.match(/^(\d{4}-\d{2}-\d{2})(?:(?:~|\.\.|～|--)(\d{4}-\d{2}-\d{2}))?$/);if(!m)return;
+    const a=new Date(m[1]+'T00:00:00'),b=m[2]?new Date(m[2]+'T00:00:00'):a;
+    if(isNaN(a)||isNaN(b)||b<a)return;
+    for(let d=new Date(a),n=0;d<=b&&n<400;d.setDate(d.getDate()+1),n++)out.add(isoDay(d));});
+  return out;}
+function fmtDaySet(set){const ds=[...set].sort(),runs=[];let a=ds[0],p=ds[0];
+  for(const s of ds.slice(1)){if(Date.parse(s)-Date.parse(p)===86400000){p=s;continue;}runs.push([a,p]);a=p=s;}
+  if(ds.length)runs.push([a,p]);
+  return runs.map(([x,y])=>x===y?x:x+'~'+y).join(', ');}
+function rulesFromUi(){const g=plan&&plan.global||{},mode=(document.getElementById('gMode')?.value||g.mode||'WEEKLY').toUpperCase();
+  const wd=[...document.querySelectorAll('[data-wd]')].filter(c=>c.checked).map(c=>+c.dataset.wd);
+  const md=splitDates(document.getElementById('gMonth')?.value||(g.monthly_dates||[]).join(',')).map(Number).filter(n=>n>=1&&n<=31);
+  return {mode:mode,weekly:wd.length?wd:(g.weekly_days||[0,1,2,3,4,5]),monthly:md,
+    holi:parseDaySet(document.getElementById('gHolidays')?.value),make:parseDaySet(document.getElementById('gMakeups')?.value)};}
+function dayStatus(ds,rules){if(rules.make.has(ds))return 'make';if(rules.holi.has(ds))return 'holi';
+  /* weekly_days 口径 = Python weekday()：0=周一 ... 6=周日；JS getDay() 是 0=周日 ... 6=周六，必须转换，否则周六误判休息、周日误判出勤。 */
+  const d=new Date(ds+'T00:00:00'),wd=(d.getDay()+6)%7;
+  const work=rules.mode==='MONTHLY'?rules.monthly.includes(d.getDate()):rules.weekly.includes(wd);
+  return work?'work':'rest';}
+function yearHtml(year,rules,opt){const o=opt||{},nowMonth=o.nowMonth||'',months=o.months||[];
+  return Array.from({length:12},(_,m)=>{
+    const first=new Date(year,m,1).getDay(),days=new Date(year,m+1,0).getDate();
+    const rows=[];let row=Array.from({length:first},()=>'<td></td>');
+    let rowStart=new Date(year,m,1-first);
+    for(let day=1;day<=days;day++){const dt=new Date(year,m,day),ds=isoDay(dt),st=dayStatus(ds,rules);
+      let cls=st;
+      if(o.sel&&o.sel.has(ds))cls='sel';else if(o.other&&o.other.has(ds))cls='other';
+      if(o.pick)cls+=' pick';
+      const tip=ds+' · '+({work:'出勤',rest:'休息',holi:'节假日',make:'补班日'}[st]);
+      row.push(`<td class="${cls}" title="${tip}"${o.pick?` onclick="toggleDate('${ds}')"`:''}>${day}</td>`);
+      if(row.length===7){rows.push('<td class="wk" title="ISO 周">'+isoWeekLabel(rowStart)+'</td>'+row.join(''));row=[];rowStart=new Date(year,m,day+1);}}
+    if(row.length){while(row.length<7)row.push('<td></td>');rows.push('<td class="wk" title="ISO 周">'+isoWeekLabel(rowStart)+'</td>'+row.join(''));}
+    const mk=year+'-'+String(m+1).padStart(2,'0'),can=months.includes(mk);
+    const cls=['mo',nowMonth===mk?'now':'',can?'can-month':'',mk===(o.activeMonth||'')?'active-month':''].filter(Boolean).join(' ');
+    const tip=can?'点击切换到 '+mk+' 的配置':(full&&Object.keys(full.months||{}).length?'该月未配置，请用【+ 新增月份】':'单套配置，所有月份共用');
+    return `<div class="${cls}" ${can?`onclick="switchMonth('${mk}')"`:''} title="${tip}"><h4>${MONTH_CN[m]}${mk===(o.activeMonth||'')?'（生效）':''}</h4><table><thead><tr><th title="ISO 周">周</th>${WD_CN.map(w=>'<th>'+w+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r+'</tr>').join('')}</tbody></table></div>`;
+  }).join('');}
+function renderYearOverview(){if(!plan)return;const y=overviewYear||Number((curMonth||'').slice(0,4))||new Date().getFullYear();
+  const box=document.getElementById('yearOverview');if(!box)return;
+  box.innerHTML=`<div class="row"><b>出勤日历总览 · ${y} 年</b>
+    <button class="ghost mini" onclick="ovYear(-1)">← 上一年</button><button class="ghost mini" onclick="ovYear(1)">下一年 →</button>
+    <span class="mut">按当前编辑月配置预览 · 绿色出勤 / 灰色休息 / 红色节假日 / 橙色补班 · 左侧 Wxx=ISO 周</span><span class="spacer"></span>
+    <span class="mut">${curMonth||'单套配置'}</span></div>
+    <div class="year-grid">${yearHtml(y,rulesFromUi(),{nowMonth:curMonth,months:monthList(),activeMonth:full&&full.active_month})}</div>`;}
+function ovYear(d){overviewYear=(overviewYear||Number((curMonth||'').slice(0,4))||new Date().getFullYear())+d;renderYearOverview();}
+function openDatePick(id,kind){if(readOnlyGuard())return;const inp=document.getElementById(id);if(!inp)return;
+  if((id==='gHolidays'||id==='gMakeups')&&!globalOpen){globalOpen=true;syncGlobalEditor();}
+  pickCtx={id:id,kind:kind,year:Number((inp.value.match(/\d{4}/)||[])[0])||overviewYear||Number((curMonth||'').slice(0,4))||new Date().getFullYear()};
+  renderDatePick();document.getElementById('dateModal').classList.add('on');}
+function renderDatePick(){if(!pickCtx)return;const inp=document.getElementById(pickCtx.id);if(!inp)return;
+  const otherId=PICK_OTHER[pickCtx.id],otherInp=otherId?document.getElementById(otherId):null;
+  const sel=parseDaySet(inp.value),other=otherInp?parseDaySet(otherInp.value):new Set();
+  document.getElementById('pickTitle').textContent='点选 '+(PICK_LABEL[pickCtx.id]||pickCtx.id);
+  document.getElementById('pickYear').textContent=pickCtx.year;
+  document.getElementById('pickGrid').innerHTML=yearHtml(pickCtx.year,rulesFromUi(),{pick:true,sel:sel,other:other,nowMonth:curMonth});}
+function toggleDate(ds){if(!pickCtx)return;const inp=document.getElementById(pickCtx.id);if(!inp)return;
+  const set=parseDaySet(inp.value),otherId=PICK_OTHER[pickCtx.id],otherInp=otherId?document.getElementById(otherId):null;
+  if(set.has(ds))set.delete(ds);
+  else{set.add(ds);if(otherInp){const o=parseDaySet(otherInp.value);if(o.delete(ds))otherInp.value=fmtDaySet(o);}}
+  inp.value=fmtDaySet(set);renderDatePick();renderYearOverview();}
+function pickYear(d){if(pickCtx){pickCtx.year+=d;renderDatePick();}}
+function pickClear(){if(!pickCtx)return;const inp=document.getElementById(pickCtx.id);if(inp)inp.value='';renderDatePick();renderYearOverview();}
+function pickDone(){document.getElementById('dateModal').classList.remove('on');pickCtx=null;renderYearOverview();}
+
+/* ===== 月份 / 页签 ===== */
+function monthList(){const m=full&&full.months;if(!m)return[];
+  return (Array.isArray(m)?m.slice():Object.keys(m)).filter(x=>/^\d{4}-\d{2}$/.test(String(x))).sort();}
+function schemeLabel(s){return (schemeLabels&&schemeLabels[s])||s;}
+function renderSchemes(){const bar=document.getElementById('schemeBar'),tabs=document.getElementById('schemeTabs');
+  if(!bar||!tabs)return;
+  if(!schemeList.length){bar.style.display='none';return;}
+  bar.style.display='';
+  const eff=full&&full.active_scheme;
+  tabs.innerHTML=schemeList.map(s=>{
+    const cls=[s===curScheme?'on':'',s===eff?'eff':''].filter(Boolean).join(' ');
+    const name=schemeLabel(s)+(s===eff?'（生效）':'');
+    const rename=VIEWER?'':'<span class="srename" title="重命名方案" onclick="event.stopPropagation();renameScheme(\''+esc(s)+'\')">✎</span>';
+    return '<button class="'+cls+'" onclick="switchScheme(\''+esc(s)+'\')">'+esc(name)+rename+'</button>';
+  }).join('');}
+async function renameScheme(key){const old=schemeLabel(key),n=prompt('方案名称（自定义，如：单休方案 / 双班方案）：',old);
+  if(n===null)return;const name=String(n).trim();if(!name){msg('方案名称不能为空');return;}
+  try{const d=await api('/api/calendar-plan/schemes/labels',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({labels:Object.assign({},schemeLabels,{[key]:name})})});
+    schemeLabels=d.labels||schemeLabels;renderSchemes();renderMonths();
+    if(curScheme===key){const sb=document.getElementById('monthPick');if(sb)sb.innerHTML='<option value="">'+esc(name)+' · 按日期段配置</option>';}
+    msg('✓ 已重命名为「'+esc(name)+'」（内部编号不变，历史记录不受影响）');}
+  catch(e){err(e);}}
+async function switchScheme(s){if(!s||s===curScheme)return;collect();await saveSilent();
+  curScheme=s;curMonth=s;
+  try{opts=await api('/api/calendar-plan/options?scheme='+encodeURIComponent(s));}catch(e){}
+  await load();msg('✓ 已切换到「'+esc(schemeLabel(s))+'」（出勤配置独立）');}
+function renderMonths(){const months=monthList(),sel=document.getElementById('monthPick'),hint=document.getElementById('monthHint');
+  if(schemeList.length){ // 方案版：月份下拉改为只读提示；出勤日按「日期段」在车间面板配置
+    if(sel)sel.innerHTML='<option value="">'+esc(schemeLabel(curScheme))+' · 按日期段配置</option>';
+    if(hint)hint.textContent='本方案出勤按日期段精确指定（车间/班组编辑面板 → 班制时间段 → 出勤日）；跨月只填一段';
+    document.querySelectorAll('.admin-only.month-only').forEach(b=>b.style.display='none');
+    return;
+  }
+  document.querySelectorAll('.admin-only.month-only').forEach(b=>b.style.display='');
+  if(sel)sel.innerHTML=months.length?months.map(m=>`<option value="${esc(m)}" ${m===curMonth?'selected':''}>${esc(m)}${m===(full&&full.active_month)?'（生效）':''}</option>`).join(''):'<option value="">单套配置（所有月份共用）</option>';
+  if(hint)hint.textContent=months.length?`共 ${months.length} 个月 · 点年度日历中的月份卡片可直接切换编辑月`:'单套模式：所有任务共用这一份出勤配置';}
+async function switchMonth(m){if(!m||m===curMonth)return;collect();await saveSilent();
+  curMonth=m;overviewYear=0;await load();msg('✓ 已切换到 '+m);}
+function switchTab(t){if(!plan)return;collect();
+  curTab=t;document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('on',el.dataset.tab===t));
+  document.querySelectorAll('.tab-pane').forEach(el=>el.style.display=(el.id==='tab-'+t)?'':'none');
+  if(t==='cal')renderYearOverview();
+  if(t==='exc')renderExc();}
+async function addMonth(){if(readOnlyGuard())return;const m=prompt('新月份（YYYY-MM），如 2027-02：');if(!m||!/^\d{4}-\d{2}$/.test(m)){msg('月份格式应为 YYYY-MM');return;}
+  if(monthList().includes(m)){msg('该月份已存在');return;}
+  const from=prompt('从哪个月复制配置？（留空=复制当前月 '+curMonth+'）','')||curMonth;
+  try{const d=await api('/api/calendar-plan?month='+encodeURIComponent(m)+'&copy_from='+encodeURIComponent(from),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    await load();switchMonth(m);msg('✓ 已新增月份 '+m+'（复制自 '+from+'）');}catch(e){err(e)}}
+async function copyMonth(){if(readOnlyGuard())return;const m=prompt('复制到月份（YYYY-MM）：');if(!m||!/^\d{4}-\d{2}$/.test(m)){msg('月份格式应为 YYYY-MM');return;}
+  try{await api('/api/calendar-plan?month='+encodeURIComponent(m)+'&copy_from='+encodeURIComponent(curMonth),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+    await load();msg('✓ 已复制 '+curMonth+' 到 '+m);}catch(e){err(e)}}
+
+/* ===== 总日历：只读卡片 + 独立编辑 ===== */
+function renderGlobalRules(){const el=document.getElementById('gMode');if(!el)return;const m=el.value;
+  document.getElementById('gWeekBox').style.display=m==='WEEKLY'?'':'none';
+  document.getElementById('gMonthBox').style.display=m==='MONTHLY'?'':'none';renderYearOverview();}
+function globalRuleText(g){const mode=String(g.mode||'WEEKLY').toUpperCase();
+  if(mode==='MONTHLY')return '按每月（日号）：'+((g.monthly_dates||[]).join(',')||'未配置');
+  const wd=g.weekly_days&&g.weekly_days.length?g.weekly_days:[0,1,2,3,4,5];
+  return '按每周（周几）：'+wd.slice().sort((a,b)=>a-b).map(i=>WEEK[i]).join('、');}
+function renderGlobalView(){const box=document.getElementById('globalView');if(!box)return;const g=plan.global||{};
+  const h=joinDates(g.holidays),m=joinDates(g.makeups);
+  const holes=h?esc(h):'<span class="mut">（无）</span>',make=m?esc(m):'<span class="mut">（无）</span>';
+  const slots=(g.slots||[]).map(s=>esc(s.start)+'–'+esc(s.end)).join('、')||'<span class="mut">（未配置）</span>';
+  box.innerHTML=`<div class="shop-card"><div class="shop-card-hd"><b>全厂默认日历</b><span class="spacer mut">${esc(globalRuleText(g))}</span></div>
+    <div class="shop-line"><span class="shop-lb">节假日</span><span class="shop-val">${holes}</span></div>
+    <div class="shop-line"><span class="shop-lb">补班日</span><span class="shop-val">${make}</span></div>
+    <div class="shop-line"><span class="shop-lb">出勤时段</span><span class="shop-val">${slots}</span></div></div>`;}
+function syncGlobalEditor(){const ed=document.getElementById('globalEditor'),vw=document.getElementById('globalView'),btn=document.getElementById('gEditBtn');
+  if(!ed)return;ed.style.display=globalOpen?'':'none';if(vw)vw.style.display=globalOpen?'none':'';
+  if(btn){btn.textContent=globalOpen?'编辑中':'✎ 编辑';btn.classList.toggle('on',globalOpen);}}
+function toggleGlobal(){if(readOnlyGuard())return;if(globalOpen){closeGlobal();return;}globalOpen=true;syncGlobalEditor();}
+function closeGlobal(){if(!globalOpen)return;collectGlobal();globalOpen=false;syncGlobalEditor();renderGlobalView();renderYearOverview();}
+function renderGlobal(){const g=plan.global||{};
+  document.getElementById('gMode').value=(g.mode||'WEEKLY').toUpperCase();
+  const wd=g.weekly_days&&g.weekly_days.length?g.weekly_days:[0,1,2,3,4,5];
+  document.getElementById('gWeek').innerHTML=WEEK.map((w,i)=>`<label><input type="checkbox" data-wd="${i}" ${wd.includes(i)?'checked':''} onchange="renderYearOverview()">${w}</label>`).join('');
+  document.getElementById('gMonth').value=(g.monthly_dates||[]).join(',');
+  document.getElementById('gHolidays').value=joinDates(g.holidays);
+  document.getElementById('gMakeups').value=joinDates(g.makeups);
+  document.getElementById('gSlots').innerHTML=fmtSlots(g.slots);
+  document.getElementById('updated').textContent='更新于 '+(full.updated_at||'—');
+  renderGlobalView();syncGlobalEditor();renderGlobalRules();}
+
+/* ===== 班次维护：只读卡片 + 独立编辑 ===== */
+function shiftTimeText(s){const segs=shiftSegments(s);return segs.length?segs.join('、'):'<span class="mut">（无有效时段）</span>';}
+function renderShiftList(){const box=document.getElementById('shiftList');const list=plan.shifts||[];
+  if(selShift>=list.length)selShift=Math.max(0,list.length-1);
+  box.innerHTML=list.map((s,i)=>{
+    const editing=i===selShift&&shiftOpen,n=(s.breaks||[]).length;
+    return `<div class="shift-card ${editing?'on':''}">
+      <div class="shift-card-hd"><b>${esc(s.name||'班次'+(i+1))}</b>
+        <span class="mut">${esc(s.on||'08:00')} → ${esc(s.off||'17:30')}</span>
+        <span class="mut">${n?n+' 个休息段':'无休息段'}</span>
+        <span class="spacer"></span><button class="ghost mini admin-only" onclick="openShift(${i})">${editing?'编辑中':'✎ 编辑'}</button></div>
+      <div class="shop-line" style="margin-top:4px"><span class="shop-lb">出勤时段</span><span class="shop-val">${shiftTimeText(s)}</span></div>
+    </div>`;}).join('')||'<div class="mut">（还没有班次。可新建或从考勤库导入）</div>';}
+function openShift(i){if(readOnlyGuard())return;if(shiftOpen&&selShift!==i)collectShift();shiftOpen=true;selShift=i;renderShifts();}
+function closeShift(){if(shiftOpen)collectShift();shiftOpen=false;renderShifts();}
+function renderShifts(){renderShiftList();const ed=document.getElementById('shiftEditor');const s=(plan.shifts||[])[selShift];
+  if(!shiftOpen){ed.innerHTML='<div class="mut">编辑面板已收起。点上方班次卡片右上角的【✎ 编辑】或【+ 新建班次】展开。</div>';return;}
+  if(!s){ed.innerHTML='<div class="mut">点【+ 新建班次】开始，或从考勤库导入班次。</div>';return;}
+  ed.innerHTML=`<div style="border:1px solid var(--line);border-radius:8px;padding:10px;background:#fcfdff">
+    <div class="row" style="margin-bottom:8px">
+      <input data-sn="${selShift}" value="${esc(s.name||'')}" placeholder="班次名称" style="min-width:140px;font-weight:600" oninput="plan.shifts[${selShift}].name=this.value;renderShiftList()">
+      <label class="mut">上班 <input type="time" data-son="${selShift}" value="${esc(s.on||'08:00')}" onchange="plan.shifts[${selShift}].on=this.value;renderShiftList()"></label>
+      <label class="mut">下班 <input type="time" data-soff="${selShift}" value="${esc(s.off||'17:30')}" onchange="plan.shifts[${selShift}].off=this.value;renderShiftList()"></label>
+      <button class="ghost mini" onclick="addBreak(${selShift})">+ 休息时段</button>
+      <span class="spacer"></span><button class="ghost mini" onclick="closeShift()">收起</button>
+      <button class="danger mini" onclick="delShift(${selShift})">删除班次</button>
+    </div>
+    <div>${(s.breaks||[]).map((b,k)=>`<span class="break-tag">休息
+      <input type="time" data-bs="${selShift}_${k}" value="${esc(b.start||'')}" onchange="plan.shifts[${selShift}].breaks[${k}].start=this.value;renderShiftList()">
+      → <input type="time" data-be="${selShift}_${k}" value="${esc(b.end||'')}" onchange="plan.shifts[${selShift}].breaks[${k}].end=this.value;renderShiftList()">
+      <button class="danger mini" onclick="plan.shifts[${selShift}].breaks.splice(${k},1);renderShifts()">×</button></span>`).join('')||'<span class="mut">无休息段（全天连续）</span>'}
+    </div>
+    <div class="mut" style="margin-top:6px">出勤时段：${shiftTimeText(s)}</div>
+  </div>`;}
+function collectShift(){if(!shiftOpen)return;const i=selShift,s=(plan.shifts||[])[i];if(!s)return;
+  const ed=document.getElementById('shiftEditor');if(!ed)return;
+  const n=ed.querySelector('[data-sn]'),on=ed.querySelector('[data-son]'),off=ed.querySelector('[data-soff]');
+  if(n)s.name=n.value;if(on)s.on=on.value;if(off)s.off=off.value;
+  s.breaks=s.breaks||[];
+  ed.querySelectorAll('[data-bs]').forEach(inp=>{const k=+inp.dataset.bs.split('_')[1];if(s.breaks[k])s.breaks[k].start=inp.value;});
+  ed.querySelectorAll('[data-be]').forEach(inp=>{const k=+inp.dataset.be.split('_')[1];if(s.breaks[k])s.breaks[k].end=inp.value;});}
+function addShift(){if(readOnlyGuard())return;plan.shifts=plan.shifts||[];let n=1,name;do{name='新班次'+(n++);}while(plan.shifts.some(s=>s.name===name));
+  plan.shifts.push({name:name,on:'08:00',off:'17:30',breaks:[{start:'12:00',end:'13:30'}]});
+  selShift=plan.shifts.length-1;shiftOpen=true;renderShifts();}
+function delShift(i){const s=plan.shifts[i];if(!confirm('删除班次「'+(s.name||'')+'」？'))return;plan.shifts.splice(i,1);shiftOpen=false;renderShifts();}
+function addBreak(i){const s=plan.shifts[i];s.breaks=s.breaks||[];s.breaks.push({start:'12:00',end:'13:00'});renderShifts();}
+async function importAttShifts(){if(readOnlyGuard())return;try{const d=await api('/api/attendance/shifts');const list=d.shifts||[];
+  if(!list.length){msg('考勤库暂无班次');return;}
+  if(!confirm('从考勤库导入 '+list.length+' 个班次？将覆盖当前班次列表。'))return;
+  plan.shifts=list.map(s=>{const ts=s.timeslots||[];
+    const first=ts[0]||{},last=ts[ts.length-1]||{};
+    return {name:s.shift_name||s.shift_no,
+      on:first.to_work_time||first.start_time||'08:00',
+      off:last.off_work_time||last.end_time||'17:30',
+      breaks:(s.breaks||[]).map(b=>({start:b.start_time||b.start,end:b.end_time||b.end}))};});
+  shiftOpen=false;selShift=0;renderShifts();msg('✓ 已导入 '+list.length+' 个考勤班次（点卡片【✎ 编辑】核对上下班与休息段）');
+  }catch(e){err(e)}}
+
+/* ===== 车间：主从式列表 + 编辑器 ===== */
+function tmin(v){const m=String(v||'').match(/^(\d{1,2}):(\d{2})$/);if(!m)return 0;const h=+m[1],mi=+m[2];return h===24?1440:h*60+mi;}
+function fmtT(n){if(n===1440)return'24:00';n=((n%1440)+1440)%1440;return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');}
+function shiftSegments(sh){let a=tmin(sh.on),b=tmin(sh.off);if(b<=a)b+=1440;let segs=[[a,b]];
+  (sh.breaks||[]).forEach(br=>{let x=tmin(br.start),y=tmin(br.end);if(y<=x)y+=1440;if(x<a){x+=1440;y+=1440;}
+    const out=[];segs.forEach(([s,e])=>{if(y<=s||x>=e){out.push([s,e]);return;}if(s<x)out.push([s,x]);if(y<e)out.push([y,e]);});segs=out;});
+  return segs.filter(([s,e])=>e>s).map(([s,e])=>fmtT(s)+'–'+fmtT(e));}
+function shopSlotText(s){const byName={};(plan.shifts||[]).forEach(sh=>byName[sh.name]=sh);
+  const named=(s.shifts||[]).map(n=>byName[n]).filter(Boolean);
+  if(named.length)return named.map(sh=>shiftSegments(sh).join('、')).join(' ＋ ')+' <span class="mut">（'+esc(named.map(x=>x.name).join('+'))+'）</span>';
+  const own=(s.calendar||{}).slots||[];
+  if(own.length)return own.map(x=>x.start+'–'+x.end).join('、')+' <span class="mut">（车间单独配）</span>';
+  const g=(plan.global||{}).slots||[];
+  return g.map(x=>x.start+'–'+x.end).join('、')+' <span class="mut">（继承总日历）</span>';}
+function tagList(arr,max){const a=arr||[];if(!a.length)return '<span class="mut">（无）</span>';
+  const shown=a.slice(0,max||12).map(x=>`<span style="display:inline-block;background:#f0f4fa;border:1px solid #dbe3ef;border-radius:4px;padding:1px 5px;margin:1px 3px 1px 0">${esc(x)}</span>`).join('');
+  return shown+(a.length>(max||12)?`<span class="mut" title="${esc(a.join('、'))}"> …等 ${a.length} 个</span>`:'');}
+/* ===== 班制时间段：月内/跨月切单双班（阶段 71） ===== */
+let periodDraft=null;   // {kind:'shop'|'team', key:'0'|'0_1'}
+function periodTarget(kind,key){if(kind==='shop')return plan.shops[Number(key)]||{};
+  const [i,j]=String(key).split('_').map(Number);return (((plan.shops[i]||{}).teams)||[])[j]||{};}
+function periodModeText(p){return p.shift_mode==='DOUBLE'?'双班':(p.shift_mode==='INHERIT'?'跟随车间':'单班');}
+const WD_LABEL=['一','二','三','四','五','六','日'];
+function periodsHtml(list,kind,key){const a=list||[];
+  if(!a.length)return '<span class="mut">（无，整月用默认班制）</span>';
+  return a.map((p,k)=>`<span class="period-row">${esc(p.from)} ~ ${esc(p.to)}
+    <span class="tag ${p.shift_mode==='DOUBLE'?'o':''}">${periodModeText(p)}</span>
+    <span class="mut">${esc((p.shifts||[]).join('+')||'按班制自动')}</span>
+    ${(p.workdays&&p.workdays.length)?'<span class="tag">出勤 周'+p.workdays.map(d=>WD_LABEL[d]).join('')+'</span>':''}
+    <button class="danger mini" onclick="delPeriod('${kind}','${key}',${k})">×</button></span>`).join('');}
+function periodIsDraft(kind,key){return !!periodDraft&&periodDraft.kind===kind&&periodDraft.key===String(key);}
+function periodEditorHtml(kind,key){const d0=(curMonth||new Date().toISOString().slice(0,7))+'-01',d1=(curMonth||new Date().toISOString().slice(0,7))+'-28';
+  const opts=[`<option value="SINGLE">单班</option>`,`<option value="DOUBLE">双班</option>`];
+  if(kind==='team')opts.push('<option value="INHERIT">跟随车间</option>');
+  const wdHtml=WD_LABEL.map((lb,i)=>`<label><input type="checkbox" data-pwd="${key}" value="${i}">周${lb}</label>`).join('');
+  return `<div class="period-edit"><label class="mut">起 <input type="date" id="pf_${key}" value="${d0}"></label>
+    <label class="mut">止 <input type="date" id="pt_${key}" value="${d1}"></label>
+    <select id="pm_${key}" onchange="fillPeriodShifts('${key}',this.value)">${opts.join('')}</select>
+    <span class="chk-grid" id="ps_${key}">${(plan.shifts||[]).map(sh=>`<label><input type="checkbox" data-psh="${key}" value="${esc(sh.name)}">${esc(sh.name)}</label>`).join('')}</span>
+    <div class="mut" style="margin-top:4px">出勤日（不勾=跟随方案总日历；精确指定本周哪几天出勤）：</div>
+    <span class="chk-grid" id="pwd_${key}">${wdHtml}</span>
+    <button class="ghost mini" onclick="savePeriod('${kind}','${key}')">确定</button>
+    <button class="ghost mini" onclick="cancelPeriod()">取消</button></div>`;}
+function fillPeriodShifts(key,mode){const day=(plan.shifts||[]).find(sh=>!/夜|晚|NIGHT/i.test(sh.name))||plan.shifts[0];
+  const night=(plan.shifts||[]).find(sh=>/夜|晚|NIGHT/i.test(sh.name));
+  const want=mode==='INHERIT'?[]:(mode==='DOUBLE'?[day,night]:[day]).filter(Boolean).map(x=>x.name);
+  document.querySelectorAll('[data-psh="'+key+'"]').forEach(c=>{c.checked=want.includes(c.value);});}
+function addPeriod(kind,key){collect();periodDraft={kind:kind,key:String(key)};renderShops();}
+function cancelPeriod(){periodDraft=null;renderShops();}
+function delPeriod(kind,key,k){collect();if(!confirm('删除该班制时间段？'))return;
+  const t=periodTarget(kind,key);t.shift_periods=(t.shift_periods||[]);t.shift_periods.splice(k,1);renderShops();}
+function savePeriod(kind,key){if(readOnlyGuard())return;collect();const a=document.getElementById('pf_'+key)?.value,b=document.getElementById('pt_'+key)?.value;
+  const mode=document.getElementById('pm_'+key)?.value||'SINGLE';
+  if(!a||!b||b<a){msg('时间段日期不正确：结束需≥开始');return;}
+  const shifts=mode==='INHERIT'?[]:[...document.querySelectorAll('[data-psh="'+key+'"]')].filter(c=>c.checked).map(c=>c.value);
+  if(mode!=='INHERIT'&&!shifts.length){msg('请至少勾选一个班次（或选“跟随车间”）');return;}
+  const workdays=[...document.querySelectorAll('[data-pwd="'+key+'"]')].filter(c=>c.checked).map(c=>Number(c.value));
+  const t=periodTarget(kind,key);t.shift_periods=t.shift_periods||[];
+  t.shift_periods.push({from:a,to:b,shift_mode:mode,shifts:shifts,workdays:workdays});
+  t.shift_periods.sort((x,y)=>String(x.from).localeCompare(String(y.from)));
+  periodDraft=null;renderShops();msg('✓ 已添加 '+a+' ~ '+b+' 的'+periodModeText({shift_mode:mode})+
+    (workdays.length?'（出勤 周'+workdays.map(d=>WD_LABEL[d]).join('')+'）':'（出勤跟随总日历）')+'，按任务日期自动生效（跨月无需重复维护）');}
+function renderShopList(){const box=document.getElementById('shopList');const list=plan.shops||[];
+  if(selShop>=list.length)selShop=Math.max(0,list.length-1);
+  box.innerHTML=list.map((s,i)=>{
+    const wcs=s.work_centers||[],teams=s.teams||[];
+    const teamTxt=teams.length?teams.map(t=>{const md=teamModeOf(t),badge=md==='INHERIT'?'':`<span class="tag o">${md==='DOUBLE'?'双班':'单班'}</span>`;
+      return `<span style="display:inline-block;background:#eef7ee;border:1px solid #cfe6cf;border-radius:4px;padding:1px 5px;margin:1px 3px 1px 0">${esc(t.name||'班组')} ${badge} <span class="mut">${(t.work_centers||[]).length}工位</span></span>`;}).join(''):'<span class="mut">（无）</span>';
+    const editing=i===selShop&&shopOpen;
+    return `<div class="shop-card ${editing?'on':''}">
+      <div class="shop-card-hd"><b>${esc(s.name||'车间'+(i+1))}</b><span class="mut">${wcs.length} 工位 · ${teams.length} 班组 · ${s.shift_mode==='DOUBLE'?'双班':'单班'}${(s.shift_periods||[]).length?' · '+s.shift_periods.length+' 段班制':''}</span><span class="spacer"></span><button class="ghost mini admin-only" onclick="openShop(${i})">${editing?'编辑中':'✎ 编辑'}</button></div>
+      <div class="shop-line"><span class="shop-lb">工作中心</span><span class="shop-val">${tagList(wcs)}</span></div>
+      <div class="shop-line"><span class="shop-lb">班组</span><span class="shop-val">${teamTxt}</span></div>
+      <div class="shop-line"><span class="shop-lb">出勤时段</span><span class="shop-val">${shopSlotText(s)}</span></div>
+    </div>`;}).join('')||'<span class="mut">（还没有车间，点右上【+ 新建车间】）</span>';}
+function openShop(i){if(readOnlyGuard())return;if(shopOpen&&selShop!==i)collect();periodDraft=null;shopOpen=true;selShop=i;renderShops();bindAll();}
+function closeShop(){if(shopOpen)collect();shopOpen=false;renderShops();bindAll();}
+function renderShops(){renderShopList();const ed=document.getElementById('shopEditor');const s=plan.shops[selShop];
+  if(!shopOpen){ed.innerHTML='<div class="mut">编辑面板已收起。点上方车间卡片右上角的【✎ 编辑】或【+ 新建车间】展开。</div>';return;}
+  if(!s){ed.innerHTML='<div class="mut">点【+ 新建车间】开始。新建时先绑定工作中心。</div>';return;}
+  const inh=s.inherit!==false,cal=s.calendar||{},mode=s.shift_mode||'SINGLE';
+  const chosen=s.shifts||[],shifts=plan.shifts||[];
+  ed.innerHTML=`<div style="border:1px solid var(--line);border-radius:8px;padding:12px;background:#fcfdff">
+    <div class="row" style="margin-bottom:8px">
+      <input class="sname" value="${esc(s.name||'')}" placeholder="车间名称" style="min-width:180px;font-weight:600" oninput="plan.shops[${selShop}].name=this.value;renderShopList()">
+      <label class="mut"><input type="checkbox" data-sinh onchange="toggleShopInherit(this.checked)">出勤单独配置（不继承总日历）</label>
+      <span class="spacer mut">顺序靠前的车间优先命中 · <button class="ghost mini" onclick="moveSelShop(-1)">↑</button><button class="ghost mini" onclick="moveSelShop(1)">↓</button></span>
+      <button class="ghost mini" onclick="closeShop()">收起</button>
+      <button class="danger mini" onclick="delSelShop()">删除车间</button>
+    </div>
+    <div class="field"><label>绑定工作中心</label>
+      <button class="ghost mini" onclick="toggleAll('wc',selShop,true)">全选</button>
+      <button class="ghost mini" onclick="toggleAll('wc',selShop,false)">全消</button>
+      <span class="mut" id="wccount">已选 ${(s.work_centers||[]).length} / 可见 ${visibleWcs(selShop).length}</span>
+      <div class="row" style="margin:2px 0 4px"><span class="mut">分类筛选：</span>${wcClassButtons()}</div>
+      <div class="mut" style="margin:2px 0 4px">按区域联动显示；已被其他车间选用的默认隐藏；【全选/全消】只作用于当前分类与区域筛选出的工作中心。
+        <label style="white-space:nowrap"><input type="checkbox" id="showused" ${shopShowUsed[selShop]?'checked':''} onchange="shopShowUsed[${selShop}]=this.checked;refreshWcs()"> 显示已被选用的</label></div>
+      <div id="wcs">${wcsHtml(selShop)}</div>
+      <div style="margin-top:6px"><label class="mut">归属区域（用于联动工作中心）：</label>
+        <div class="chk-grid" id="areas">${chkList('area',selShop,s.areas||[])}</div></div>
+    </div>
+    <div class="field" style="border-top:1px dashed var(--line);padding-top:8px"><label>车间出勤</label>
+      <div class="row"><label class="mut">班制：</label>
+        <select id="shiftMode" onchange="setShiftMode(this.value)">
+          <option value="SINGLE" ${mode==='SINGLE'?'selected':''}>单班（白班）</option>
+          <option value="DOUBLE" ${mode==='DOUBLE'?'selected':''}>双班（白班+夜班）</option>
+        </select>
+        <span class="mut">切换班制会自动挂载对应班次；也可在下方手工多选</span></div>
+      <div style="margin-top:6px"><label class="mut">挂载班次（多选，时段取并集）：</label>
+        <div class="chk-grid" id="shopShifts">${(shifts.length?shifts.map(sh=>`<label><input type="checkbox" data-sh="${esc(sh.name)}" ${chosen.includes(sh.name)?'checked':''}>${esc(sh.name)} <span class="mut">${esc(sh.on||'')}-${esc(sh.off||'')}</span></label>`).join(''):'<span class="mut">（先到【班次维护】建班次）</span>')}</div></div>
+      <div style="margin-top:6px;border-top:1px dashed var(--line);padding-top:6px"><label class="mut">班制时间段（月内/跨月切单双班，按任务日期自动生效）：</label>
+        <button class="ghost mini" onclick="addPeriod('shop',${selShop})">+ 添加时间段</button>
+        <div>${periodsHtml(s.shift_periods,'shop',selShop)}${periodIsDraft('shop',selShop)?periodEditorHtml('shop',selShop):''}</div></div>
+      <div style="margin-top:6px"><label class="mut">出勤日（单独配置时可改；默认跟随总日历）：</label>
+        ${inh?'<span class="mut">跟随总日历</span>':`<select id="sMode"><option value="WEEKLY" ${String(cal.mode||'WEEKLY')==='WEEKLY'?'selected':''}>按每周</option><option value="MONTHLY" ${cal.mode==='MONTHLY'?'selected':''}>按每月</option></select>
+          <span class="weekdays" id="sWeek"></span>          <input id="sMonth" placeholder="每月日号" size="16" value="${(cal.monthly_dates||[]).join(',')}">
+          <div class="date-field" style="margin-top:4px"><label class="mut" style="min-width:64px">额外放假</label><input id="sHoli" placeholder="如 2026-10-01~2026-10-08" size="22" value="${joinDates(cal.holidays)}"><button class="ghost mini" onclick="openDatePick('sHoli','holi')">📅</button></div>
+          <div class="date-field" style="margin-top:3px"><label class="mut" style="min-width:64px">补班日</label><input id="sMake" placeholder="如 2026-10-11" size="22" value="${joinDates(cal.makeups)}"><button class="ghost mini" onclick="openDatePick('sMake','make')">📅</button></div>`}
+      </div>
+      <div style="margin-top:6px"><label class="mut">直接配时段（不挂班次时用；留空则继承总日历）：</label>
+        <span id="sslots">${fmtSlots(cal.slots||[])}</span><button class="ghost mini" onclick="document.getElementById('sslots').insertAdjacentHTML('beforeend',fmtSlots([{start:'08:00',end:'12:00'}]))">+ 加时段</button>
+        <button class="ghost mini" onclick="preview('${esc(s.name||'')}','')">预览车间出勤</button></div>
+    </div>
+    <div class="field" style="border-top:1px dashed var(--line);padding-top:8px"><label style="font-weight:600">班组（仅派工用）</label>
+      <span class="mut">班组维护在车间下，从本车间的工作中心里挑选；不影响 APS 时段</span>
+      <div id="teams">${teamsHtml(selShop)}</div>
+      <div class="row" style="margin-top:6px">
+        <select id="attTeamPick" style="min-width:150px"><option value="">从考勤库选班组…</option>${(opts.att_groups||[]).map(g=>`<option value="${esc(g.group_name)}">${esc(g.group_name)}</option>`).join('')}</select>
+        <button class="ghost mini" onclick="addTeamFromAtt()">+ 添加考勤班组</button>
+        <button class="ghost mini" onclick="addTeamManual()">+ 手工新建班组</button>
+      </div>
+    </div>
+  </div>`;
+  const inhBox=ed.querySelector('[data-sinh]');if(inhBox)inhBox.checked=!inh;
+  if(!inh)renderShopWeek();
+}
+function renderShopWeek(){const s=plan.shops[selShop],cal=s.calendar||{},wd=cal.weekly_days&&cal.weekly_days.length?cal.weekly_days:[0,1,2,3,4,5];
+  const box=document.getElementById('sWeek');if(box)box.innerHTML=(document.getElementById('sMode')?.value==='WEEKLY')?WEEK.map((w,i)=>`<label><input type="checkbox" data-swd="${i}" ${wd.includes(i)?'checked':''}>${w}</label>`).join(''):'';}
+function setShiftMode(mode){const s=plan.shops[selShop];s.shift_mode=mode;
+  const byName={};(plan.shifts||[]).forEach(sh=>byName[sh.name]=sh);
+  const day=(plan.shifts||[]).find(sh=>!/夜|晚|NIGHT/i.test(sh.name))||plan.shifts[0];
+  const night=(plan.shifts||[]).find(sh=>/夜|晚|NIGHT/i.test(sh.name));
+  s.shifts=mode==='DOUBLE'?[day,night].filter(Boolean).map(x=>x.name):(day?[day.name]:[]);
+  renderShops();bindAll();msg('✓ 已按'+(mode==='DOUBLE'?'双班（白班+夜班）':'单班（白班）')+'挂载班次');}
+function toggleShopInherit(separate){const s=plan.shops[selShop];s.inherit=!separate;renderShops();bindAll();}
+function moveSelShop(d){const a=plan.shops,j=selShop+d;if(j<0||j>=a.length)return;[a[selShop],a[j]]=[a[j],a[selShop]];[shopShowUsed[selShop],shopShowUsed[j]]=[shopShowUsed[j],shopShowUsed[selShop]];selShop=j;renderShops();bindAll();}
+function delSelShop(){const s=plan.shops[selShop];if(!confirm('确定删除车间「'+(s.name||'')+'」？'))return;plan.shops.splice(selShop,1);shopShowUsed.splice(selShop,1);shopOpen=false;renderShops();bindAll();}
+function addShop(){if(readOnlyGuard())return;const s={name:'新车间',areas:[],work_centers:[],shift_mode:'SINGLE',shifts:[],inherit:true,calendar:{slots:[]},teams:[]};
+  plan.shops=plan.shops||[];plan.shops.push(s);shopShowUsed.push(false);selShop=plan.shops.length-1;shopOpen=true;
+  msg('✓ 已新建车间，请先绑定工作中心（勾区域联动或全选）');renderShops();bindAll();}
+
+/* 工作中心勾选（沿用区域级联 + 占用过滤） */
+function wcUsedBy(name,exceptI){const hit=[];(plan.shops||[]).forEach((o,j)=>{if(j===exceptI)return;
+  if((o.work_centers||[]).includes(name))hit.push(o.name||('车间'+(j+1)));});return hit;}
+function expandAreaNames(selectedNames){const out=new Set(selectedNames||[]);const byPid={};
+  (opts.areas||[]).forEach(a=>{(byPid[a.pid||'']=byPid[a.pid||'']||[]).push(a);});
+  const queue=[...(opts.areas||[]).filter(a=>out.has(a.name))],seen=new Set(queue.map(a=>a.gid));
+  while(queue.length){const p=queue.shift();(byPid[p.gid]||[]).forEach(c=>{if(!seen.has(c.gid)){seen.add(c.gid);out.add(c.name);queue.push(c);}});}
+  return out;}
+function wcClassOf(w){return String((w&&w.class_flag)||0);}
+function wcClassButtons(){const cnt={};(opts.work_centers||[]).forEach(w=>{const k=wcClassOf(w);cnt[k]=(cnt[k]||0)+1;});
+  return `<button class="wc-cls ${wcClassFilter===''?'on':''}" onclick="setWcClass('')">全部 ${(opts.work_centers||[]).length}</button>`+
+    Object.keys(WC_CLASS_LABEL).map(k=>`<button class="wc-cls ${wcClassFilter===k?'on':''}" onclick="setWcClass('${k}')" ${cnt[k]?'':'disabled'}>${WC_CLASS_LABEL[k]} ${cnt[k]||0}</button>`).join('');}
+function setWcClass(k){wcClassFilter=k;renderShops();bindAll();}
+function visibleWcs(i){const s=plan.shops[i]||{},areaNames=expandAreaNames(s.areas||[]),sel=new Set(s.work_centers||[]),show=!!shopShowUsed[i];
+  return (opts.work_centers||[]).filter(w=>{if(wcClassFilter&&wcClassOf(w)!==wcClassFilter)return false;
+    if(!areaNames.has(w.area_name)&&!sel.has(w.name))return false;
+    const used=wcUsedBy(w.name,i);if(used.length&&!show&&!sel.has(w.name))return false;return true;});}
+function wcsHtml(i){const s=plan.shops[i]||{},sel=new Set(s.work_centers||[]),list=visibleWcs(i);
+  if(!list.length)return '<span class="mut">（当前分类/区域筛选下无工作中心；可切分类、勾区域或勾选「显示已被选用的」）</span>';
+  const groups={};list.forEach(w=>{const k=wcClassOf(w);(groups[k]=groups[k]||[]).push(w);});
+  return Object.keys(WC_CLASS_LABEL).filter(k=>groups[k]).map(k=>{
+    const rows=groups[k].map(w=>{const used=wcUsedBy(w.name,i),flag=used.length?` <span class="mut" style="color:#b26a00">〔已用于:${esc(used.join('、'))}〕</span>`:'';
+      return `<label><input type="checkbox" data-kind="wc" data-si="${i}" value="${esc(w.name)}" ${sel.has(w.name)?'checked':''}>${esc(w.name)}${flag}</label>`;}).join('');
+    return `<div class="wc-group"><div class="wc-group-hd">${WC_CLASS_LABEL[k]}（${groups[k].length}）</div><div class="chk-grid">${rows}</div></div>`;}).join('');}
+function chkList(kind,i,selected){const list=kind==='area'?opts.areas:opts.work_centers;
+  if(!list.length)return '<span class="mut">（无数据）</span>';
+  return list.map(x=>`<label><input type="checkbox" data-kind="${kind}" data-si="${i}" value="${esc(x.name)}" ${selected.includes(x.name)?'checked':''}>${esc(x.name)}</label>`).join('');}
+function refreshWcs(){const box=document.getElementById('wcs');if(box)box.innerHTML=wcsHtml(selShop);
+  const cnt=document.getElementById('wccount');if(cnt)cnt.textContent='已选 '+((plan.shops[selShop]||{}).work_centers||[]).length+' / 可见 '+visibleWcs(selShop).length;
+  bindAll();}
+function toggleAll(kind,i,on){const s=plan.shops[i];if(!s)return;
+  if(kind==='area'){s.areas=on?(opts.areas||[]).map(a=>a.name):[];
+    document.querySelectorAll('[data-kind="area"][data-si="'+i+'"]').forEach(c=>c.checked=on);refreshWcs();}
+  else{const names=visibleWcs(i).map(w=>w.name),set=new Set(s.work_centers||[]);
+    names.forEach(n=>{if(on)set.add(n);else set.delete(n);});s.work_centers=[...set];refreshWcs();}
+  msg(on?'✓ 已全选':'✓ 已全消');}
+
+/* 班组（车间下，挑本车间工作中心；可单独配班制/挂班次/时段） */
+function teamModeOf(t){return String((t&&t.shift_mode)||'INHERIT').toUpperCase();}
+function teamOwnOf(t){const c=(t&&t.calendar)||{};return c.inherit===false&&!!(c.slots||[]).length;}
+function teamSig(t){return JSON.stringify([teamModeOf(t),(t&&t.shifts||[]).slice().sort(),teamOwnOf(t)?((t.calendar||{}).slots||[]):[]]);}
+function teamShiftText(t){const byName={};(plan.shifts||[]).forEach(sh=>byName[sh.name]=sh);
+  if(teamModeOf(t)!=='INHERIT'){const names=(t.shifts||[]).filter(n=>byName[n]);
+    if(names.length)return names.map(n=>shiftSegments(byName[n]).join('、')).join(' ＋ ')+' <span class="mut">（'+esc(names.join('+'))+'）</span>';}
+  if(teamOwnOf(t))return (t.calendar.slots||[]).map(x=>x.start+'–'+x.end).join('、')+' <span class="mut">（班组单独配）</span>';
+  return '<span class="mut">跟随车间</span>';}
+function teamConflictWcs(){const byWc={};
+  (plan.shops||[]).forEach(s=>(s.teams||[]).forEach(t=>
+    (t.work_centers||[]).forEach(w=>{byWc[w]=byWc[w]||[];byWc[w].push(teamSig(t));})));
+  return Object.keys(byWc).filter(w=>new Set(byWc[w]).size>1);}
+function teamsHtml(i){const teams=(plan.shops[i]||{}).teams||[];
+  if(!teams.length)return '<div class="mut">（本车间还没有班组）</div>';
+  const shifts=plan.shifts||[],conflicts=new Set(teamConflictWcs());
+  return teams.map((t,j)=>{const bound=new Set(t.work_centers||[]);const src=t.source==='att'?'<span class="tag g">考勤库</span>':'<span class="tag">手工</span>';
+    const avail=plan.shops[i].work_centers||[],mode=teamModeOf(t),own=teamOwnOf(t);
+    const flag=[...bound].some(w=>conflicts.has(w))?'<span class="tag o" title="同一工作中心有多个出勤不同的班组，保存时需指定主班组">出勤待选主</span>':'';
+    return `<div class="team-box"><div class="row">
+      <input data-tname="${i}_${j}" value="${esc(t.name||'')}" style="min-width:140px;font-weight:600" oninput="plan.shops[${i}].teams[${j}].name=this.value">
+      ${src}${flag}<span class="mut">绑定 ${bound.size} 个工作中心</span>
+      <button class="danger mini spacer" onclick="delTeam(${j})">删除班组</button></div>
+      <div style="margin-top:5px"><label class="mut">本班组负责的工作中心（从本车间工作中心里挑）：</label>
+        <div class="chk-grid">${avail.length?avail.map(w=>`<label><input type="checkbox" data-twc="${i}_${j}" value="${esc(w)}" ${bound.has(w)?'checked':''}>${esc(w)}${conflicts.has(w)?' <span class="mut" style="color:#b26a00">〔多班组出勤不同〕</span>':''}</label>`).join(''):'<span class="mut">（本车间还没绑工作中心）</span>'}</div></div>
+      <div class="row" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)">
+        <label class="mut">班制 <select id="teamMode_${i}_${j}" onchange="setTeamMode(${i},${j},this.value)">
+          <option value="INHERIT" ${mode==='INHERIT'?'selected':''}>跟随车间</option>
+          <option value="SINGLE" ${mode==='SINGLE'?'selected':''}>单班</option>
+          <option value="DOUBLE" ${mode==='DOUBLE'?'selected':''}>双班</option></select></label>
+        <label class="mut"><input type="checkbox" id="teamOwn_${i}_${j}" ${own?'checked':''} onchange="setTeamOwn(${i},${j},this.checked)"> 直接配时段（不挂班次）</label>
+        <span class="spacer mut">出勤日跟随车间 / 总日历</span></div>
+      ${mode!=='INHERIT'?`<div style="margin-top:5px"><label class="mut">挂载班次（时段取并集）：</label>
+        <div class="chk-grid" id="teamShifts_${i}_${j}">${shifts.length?shifts.map(sh=>`<label><input type="checkbox" data-tsh="${i}_${j}" value="${esc(sh.name)}" ${(t.shifts||[]).includes(sh.name)?'checked':''}>${esc(sh.name)} <span class="mut">${esc(sh.on||'')}-${esc(sh.off||'')}</span></label>`).join(''):'<span class="mut">（先到【班次维护】建班次）</span>'}</div></div>`:''}
+      ${own?`<div style="margin-top:5px"><label class="mut">班组直接配时段：</label><span id="teamSlots_${i}_${j}">${fmtSlots((t.calendar||{}).slots||[])}</span><button class="ghost mini" onclick="document.getElementById('teamSlots_${i}_${j}').insertAdjacentHTML('beforeend',fmtSlots([{start:'08:00',end:'12:00'}]))">+ 加时段</button>
+        <button class="ghost mini" onclick="preview('${esc((plan.shops[i]||{}).name||'')}','${esc(t.name||'')}')">预览班组出勤</button></div>`:''}
+      <div style="margin-top:5px;padding-top:5px;border-top:1px dashed var(--line)"><label class="mut">班制时间段：</label>
+        <button class="ghost mini" onclick="addPeriod('team','${i}_${j}')">+ 添加</button>
+        <div>${periodsHtml(t.shift_periods,'team',i+'_'+j)}${periodIsDraft('team',i+'_'+j)?periodEditorHtml('team',i+'_'+j):''}</div></div>
+      <div class="mut" style="margin-top:5px" data-tsum="${i}_${j}">出勤时段：${teamShiftText(t)}</div>
+    </div>`;}).join('');}
+function setTeamMode(i,j,mode){const t=plan.shops[i].teams[j];t.shift_mode=mode;
+  if(mode==='INHERIT')t.shifts=[];
+  else if(mode==='SINGLE'&&(t.shifts||[]).length>1){const day=(plan.shifts||[]).find(sh=>!/夜|晚|NIGHT/i.test(sh.name))||plan.shifts[0];if(day)t.shifts=[day.name];}
+  else if(!(t.shifts||[]).length){const day=(plan.shifts||[]).find(sh=>!/夜|晚|NIGHT/i.test(sh.name))||plan.shifts[0];
+    const night=(plan.shifts||[]).find(sh=>/夜|晚|NIGHT/i.test(sh.name));
+    t.shifts=(mode==='DOUBLE'?[day,night]:[day]).filter(Boolean).map(x=>x.name);}
+  renderShops();bindAll();}
+function setTeamOwn(i,j,own){const t=plan.shops[i].teams[j];t.calendar=t.calendar||{};t.calendar.inherit=!own;
+  if(own&&!(t.calendar.slots||[]).length)t.calendar.slots=[{start:'08:00',end:'12:00'},{start:'13:00',end:'17:00'}];
+  renderShops();bindAll();}
+function updateTeamSum(i,j){const el=document.querySelector('[data-tsum="'+i+'_'+j+'"]'),t=((plan.shops[i]||{}).teams||[])[j];
+  if(el&&t)el.innerHTML='出勤时段：'+teamShiftText(t);}
+function delTeam(j){const t=plan.shops[selShop].teams[j];if(!confirm('删除班组「'+(t.name||'')+'」？'))return;
+  plan.shops[selShop].teams.splice(j,1);renderShops();bindAll();}
+function addTeamFromAtt(){const name=document.getElementById('attTeamPick').value;if(!name){msg('请先选考勤班组');return;}
+  const teams=plan.shops[selShop].teams;if(teams.some(t=>t.name===name)){msg('该班组已存在');return;}
+  teams.push({name:name,source:'att',work_centers:[],shift_mode:'INHERIT',shifts:[],calendar:{inherit:true,slots:[]}});renderShops();bindAll();msg('✓ 已添加班组「'+name+'」，请勾选它负责的工作中心并设置出勤');}
+function addTeamManual(){const teams=plan.shops[selShop].teams;let n=1,name;do{name='新班组'+(n++);}while(teams.some(t=>t.name===name));
+  teams.push({name:name,source:'manual',work_centers:[],shift_mode:'INHERIT',shifts:[],calendar:{inherit:true,slots:[]}});renderShops();bindAll();}
+
+/* 工作中心特殊出勤 */
+let wcCfgCur=()=>{plan.work_center_cal=plan.work_center_cal||{};return plan.work_center_cal[wcSelName]=plan.work_center_cal[wcSelName]||{inherit:true,calendar:{slots:[]}};};
+function renderWcPick(){const q=(document.getElementById('wcFilter').value||'').trim().toLowerCase();
+  const list=(opts.work_centers||[]).filter(w=>!q||w.name.toLowerCase().includes(q));
+  document.getElementById('wcPick').innerHTML=list.map(w=>{const c=(plan.work_center_cal||{})[w.name];
+    const mark=c?(c.inherit?'<span class="mut">〔跟随车间〕</span>':'<span class="tag o">〔单独配〕</span>'):'';
+    return `<label><input type="radio" name="wcpick" value="${esc(w.name)}" ${w.name===wcSelName?'checked':''} onchange="wcSelName=this.value;renderWcPick();renderWcEdit()">${esc(w.name)}${mark}</label>`;}).join('')||'<span class="mut">无匹配</span>';
+  document.getElementById('wcPickInfo').textContent=`共 ${list.length} 个 · 单独配置 ${Object.keys(plan.work_center_cal||{}).length} 个`;}
+function renderWcEdit(){const nameLbl=document.getElementById('wcEditName'),inhBox=document.getElementById('wcInherit'),box=document.getElementById('wcEditSlots');
+  if(!wcSelName){nameLbl.textContent='（未选工作中心）';inhBox.checked=true;inhBox.disabled=true;box.innerHTML='<span class="mut">请从左侧选择</span>';return;}
+  inhBox.disabled=false;nameLbl.textContent=wcSelName;
+  const c=(plan.work_center_cal||{})[wcSelName]||{inherit:true,calendar:{slots:[]}};
+  inhBox.checked=c.inherit!==false;box.innerHTML=fmtSlots((c.calendar||{}).slots||[]);}
+function saveWcCfg(){if(readOnlyGuard())return;if(!wcSelName)return;const c=wcCfgCur();c.inherit=document.getElementById('wcInherit').checked;
+  c.calendar=c.calendar||{};c.calendar.slots=readSlots('wcEditSlots');renderWcPick();}
+function addWcSlot(){if(readOnlyGuard())return;if(!wcSelName){msg('请先选工作中心');return;}document.getElementById('wcEditSlots').insertAdjacentHTML('beforeend',fmtSlots([{start:'19:30',end:'23:40'}]));saveWcCfg();}
+function clearWcCfg(){if(readOnlyGuard())return;if(!wcSelName){msg('请先选工作中心');return;}delete plan.work_center_cal[wcSelName];renderWcPick();renderWcEdit();msg('✓ 已恢复跟随车间');}
+
+/* 事件绑定 */
+function bindAll(){document.querySelectorAll('[data-kind]').forEach(c=>c.onchange=()=>{
+    const i=+c.dataset.si,kind=c.dataset.kind,field=kind==='area'?'areas':'work_centers',s=plan.shops[i];
+    const arr=s[field]=s[field]||[],v=c.value;
+    if(c.checked){if(!arr.includes(v))arr.push(v)}else{const j=arr.indexOf(v);if(j>=0)arr.splice(j,1);}
+    if(kind==='area')refreshWcs();else refreshWcs();
+  });
+  document.querySelectorAll('[data-sh]').forEach(c=>c.onchange=()=>{
+    const s=plan.shops[selShop],arr=s.shifts=s.shifts||[],v=c.dataset.sh;
+    if(c.checked){if(!arr.includes(v))arr.push(v)}else{const j=arr.indexOf(v);if(j>=0)arr.splice(j,1);}});
+  document.querySelectorAll('[data-twc]').forEach(c=>c.onchange=()=>{
+    const [i,j]=c.dataset.twc.split('_').map(Number),arr=plan.shops[i].teams[j].work_centers=plan.shops[i].teams[j].work_centers||[],v=c.value;
+    if(c.checked){if(!arr.includes(v))arr.push(v)}else{const k=arr.indexOf(v);if(k>=0)arr.splice(k,1);}});
+  document.querySelectorAll('[data-tsh]').forEach(c=>c.onchange=()=>{
+    const [i,j]=c.dataset.tsh.split('_').map(Number),arr=plan.shops[i].teams[j].shifts=plan.shops[i].teams[j].shifts||[],v=c.value;
+    if(c.checked){if(!arr.includes(v))arr.push(v)}else{const k=arr.indexOf(v);if(k>=0)arr.splice(k,1);}
+    updateTeamSum(i,j);});
+  document.querySelectorAll('[data-tsum]').forEach(el=>{const [i,j]=el.dataset.tsum.split('_').map(Number);updateTeamSum(i,j);});
+  document.querySelectorAll('[data-swd]').forEach(c=>c.onchange=()=>{
+    const cal=plan.shops[selShop].calendar=plan.shops[selShop].calendar||{},arr=cal.weekly_days=cal.weekly_days||[],v=+c.dataset.swd;
+    if(c.checked){if(!arr.includes(v))arr.push(v)}else{const k=arr.indexOf(v);if(k>=0)arr.splice(k,1);}});
+}
+
+/* 收集当前编辑状态到 plan（总日历只在展开时回写，只读态不覆盖） */
+function collectGlobal(){if(!globalOpen)return;plan.global=plan.global||{};const g=plan.global;
+  g.mode=document.getElementById('gMode').value;
+  g.weekly_days=[...document.querySelectorAll('[data-wd]')].filter(c=>c.checked).map(c=>+c.dataset.wd);
+  g.monthly_dates=splitDates(document.getElementById('gMonth').value).map(Number).filter(n=>n>=1&&n<=31);
+  g.holidays=splitDates(document.getElementById('gHolidays').value);
+  g.makeups=splitDates(document.getElementById('gMakeups').value);
+  g.slots=readSlots('gSlots');}
+function collect(){collectGlobal();collectExc();
+  plan.shifts=(plan.shifts||[]);
+  collectShift();
+  saveWcCfg();
+  (plan.shops||[]).forEach((s,i)=>{
+    const ed=document.querySelector('.sname');if(i===selShop&&ed)s.name=ed.value||s.name;
+    s.calendar=s.calendar||{};
+    if(i===selShop){
+      const smSel=document.getElementById('shiftMode');if(smSel)s.shift_mode=smSel.value;
+      const shBox=document.getElementById('shopShifts');
+      if(shBox)s.shifts=[...shBox.querySelectorAll('[data-sh]')].filter(c=>c.checked).map(c=>c.dataset.sh);
+      const sm=document.getElementById('sMode');if(sm)s.calendar.mode=sm.value;
+      const smn=document.getElementById('sMonth');if(smn)s.calendar.monthly_dates=splitDates(smn.value).map(Number).filter(n=>n>=1&&n<=31);
+      const sh=document.getElementById('sHoli');if(sh)s.calendar.holidays=splitDates(sh.value);
+      const sk=document.getElementById('sMake');if(sk)s.calendar.makeups=splitDates(sk.value);
+      const slotBox=document.getElementById('sslots');if(slotBox)s.calendar.slots=readSlots('sslots');
+    }
+    s.teams=s.teams||[];
+    s.teams.forEach((t,j)=>{
+      const md=document.getElementById('teamMode_'+i+'_'+j);if(md)t.shift_mode=md.value;
+      const own=document.getElementById('teamOwn_'+i+'_'+j);
+      if(own){t.calendar=t.calendar||{};t.calendar.inherit=!own.checked;}
+      const shBox=document.getElementById('teamShifts_'+i+'_'+j);
+      if(shBox)t.shifts=[...shBox.querySelectorAll('[data-tsh]')].filter(c=>c.checked).map(c=>c.value);
+      const slBox=document.getElementById('teamSlots_'+i+'_'+j);
+      if(slBox){t.calendar=t.calendar||{};t.calendar.slots=readSlots('teamSlots_'+i+'_'+j);}
+    });
+  });
+}
+
+/* 保存时检测：同一工作中心被多个出勤不同的班组负责 → 让用户选主班组 */
+function teamConflicts(){const byWc={};
+  (plan.shops||[]).forEach(s=>(s.teams||[]).forEach(t=>{
+    const sig=teamSig(t);
+    (t.work_centers||[]).forEach(w=>{byWc[w]=byWc[w]||{};byWc[w][sig]=byWc[w][sig]||[];byWc[w][sig].push(String(t.name||'班组'));});}));
+  const out=[];
+  Object.keys(byWc).forEach(w=>{const groups=Object.values(byWc[w]);if(groups.length<2)return;
+    out.push({wc:w,names:[...new Set(groups.reduce((a,b)=>a.concat(b),[]))]});});
+  return out;}
+async function resolveTeamPrimary(){const list=teamConflicts();if(!list.length)return 0;
+  plan.wc_team_primary=plan.wc_team_primary||{};
+  for(const c of list){const names=c.names;
+    const cur=plan.wc_team_primary[c.wc]&&names.includes(plan.wc_team_primary[c.wc])?plan.wc_team_primary[c.wc]:names[0];
+    const ans=prompt('工作中心【'+c.wc+'】被多个出勤不同的班组负责：\n'+names.map((n,k)=>(k+1)+' = '+n).join('\n')+'\n请输入作为主的班组序号（直接回车沿用【'+cur+'】）：',String(names.indexOf(cur)+1));
+    let chosen=cur;
+    if(ans!==null&&String(ans).trim()){const raw=String(ans).trim(),idx=Number(raw)-1;
+      if(Number.isInteger(idx)&&idx>=0&&idx<names.length)chosen=names[idx];
+      else if(names.includes(raw))chosen=raw;}
+    plan.wc_team_primary[c.wc]=chosen;}
+  return list.length;}
+
+async function saveSilent(){if(VIEWER)return false;return doSave(false,false);}
+async function save(){if(VIEWER)return saveExceptionOnly(true);return doSave(true,true);}
+/* 浏览模式保存：只写异常日历，绝不碰出勤配置（后端也拒绝 viewer 写出勤，双保险）。 */
+async function saveExceptionOnly(showMsg=true){try{collectExc();
+  await api('/api/exception-calendar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(excCfg)});
+  await load();if(excOpen){excOpen=false;selExc=-1;}
+  const b=document.getElementById('mainSaveBtn');if(b)b.textContent='保存异常登记';
+  if(showMsg)msg('✓ 异常登记已保存，APS 即时生效');return true;
+  }catch(e){err(e);return false;}}
+async function doSave(showMsg,closeEditor){if(readOnlyGuard())return;try{collect();
+  const conflicts=showMsg?await resolveTeamPrimary():0;
+  const isScheme=schemeList.length>0, isMonth=!isScheme&&full.months&&Object.keys(full.months).length;
+  const body=isScheme?plan:(isMonth?{month:curMonth,config:plan,active_month:full.active_month}:plan);
+  const q=isScheme?('?scheme='+encodeURIComponent(curScheme)):(isMonth?'?month='+encodeURIComponent(curMonth):'');
+  await api('/api/calendar-plan'+q,
+    {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  // 异常日历独立配置，随同一【保存】按钮一起落库（外部系统推送的记录也一并保存）
+  await api('/api/exception-calendar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(excCfg)});
+  await load();if(closeEditor){if(globalOpen){globalOpen=false;syncGlobalEditor();renderGlobalView();}if(shopOpen){shopOpen=false;renderShops();}if(shiftOpen){shiftOpen=false;renderShifts();}if(excOpen){excOpen=false;selExc=-1;}}
+  if(showMsg)msg('✓ 已保存，APS 按各月配置即时生效'+(conflicts?'（'+conflicts+' 处班组出勤冲突已按所选主班组生效）':''));return true;
+  }catch(e){err(e);return false}}
+async function reset(){if(readOnlyGuard())return;if(!confirm('确定恢复默认出勤日历与异常日历？将清空所有配置。'))return;
+  try{await api('/api/calendar-plan/reset',{method:'POST'});await api('/api/exception-calendar/reset',{method:'POST'});
+    globalOpen=false;shopOpen=false;shiftOpen=false;excOpen=false;selExc=-1;await load();msg('✓ 已恢复默认');}catch(e){err(e)}}
+/* ===== 异常日历（阶段 72） ===== */
+function excRecords(){return excCfg.records||[];}
+/* 模具显示口径（用户 2026-11-26）：GID 看不懂，必须显示模具编号/名称 + 零件号/零件名称。 */
+function moldLabel(m){if(!m)return '';
+  const code=m.mold_code||'',name=m.mold_name||'',part=m.mat_codes||'',pname=m.mat_names||'';
+  const head=[code,name].filter(Boolean).join(' ')||('模具 '+m.mold_gid.slice(0,8)+'…（台账无编号）');
+  const tail=[part,pname].filter(Boolean).join(' ');
+  return head+(tail?' · 零件 '+tail:'')+(m.mat_cnt?'（'+m.mat_cnt+' 个零件）':'');}
+/* 工位口径（阶段 73）：异常对象是 PMBF_WORK_CELL 工位，工作中心仅作为「生产线类型」筛选条件。 */
+function prodCenters(){return (opts.work_centers||[]).filter(w=>Number(w.class_flag)===0);}
+function cellsOfCenter(n){return (opts.work_cells||[]).filter(c=>c.work_center_name===n);}
+function cellLabel(c){if(!c)return '';return [c.code,c.name].filter(Boolean).join(' ')+(c.work_center_name?'（'+c.work_center_name+'）':'');}
+function firstCell(){const cs=prodCenters();for(const w of cs){const c=cellsOfCenter(w.name)[0];if(c)return c;}return null;}
+function defaultExcTarget(type){if(type==='MOLD')return (opts.molds||[])[0]?opts.molds[0].mold_gid:'';
+  const c=firstCell();return c?c.name:'';}
+function excTargetText(r){if(r.type==='MOLD'){
+    const m=(opts.molds||[]).find(x=>x.mold_gid===r.target);
+    return m?moldLabel(m):'模具 '+r.target;}
+  const c=(opts.work_cells||[]).find(x=>x.name===r.target&&(!r.wc||x.work_center_name===r.wc))||
+          (opts.work_cells||[]).find(x=>x.name===r.target);
+  return c?cellLabel(c):'工位 '+r.target+(r.wc?'（'+r.wc+'）':'');}
+function renderExc(){const box=document.getElementById('excList');if(!box)return;const list=excRecords();
+  box.innerHTML=list.map((r,i)=>{
+    const editing=excOpen&&selExc===i;
+    const typ=r.type==='MOLD'?'<span class="exc-tag mold">模具维修</span>':'<span class="exc-tag wc">工位异常</span>';
+    const src=(r.source||'manual')==='external'?'<span class="exc-tag ext">外部系统</span>':'<span class="exc-tag man">手工</span>';
+    return `<div class="exc-card ${editing?'on':''}">
+      <div class="row" style="gap:8px">${typ}${src}<b>${esc(r.from)} ~ ${esc(r.to)}</b>
+        <span class="mut">${esc(r.reason||'未填原因')}</span><span class="spacer"></span>
+        <button class="ghost mini" onclick="openExc(${i})">${editing?'编辑中':'✎ 编辑'}</button></div>
+      <div class="exc-line"><span class="exc-lb">异常对象</span>${esc(excTargetText(r))}</div>
+      ${r.external_ref?`<div class="exc-line"><span class="exc-lb">外部单号</span>${esc(r.external_ref)}</div>`:''}
+    </div>`;}).join('')||'<div class="mut">（暂无异常记录。点【+ 新建异常】添加模具维修或工位异常）</div>';
+  renderExcEditor();}
+function renderExcEditor(){const box=document.getElementById('excEditor');if(!box)return;
+  if(!excOpen||selExc<0||!excRecords()[selExc]){box.innerHTML='<div class="mut" style="margin-top:6px">（编辑面板已收起；点异常卡片【✎ 编辑】或【+ 新建异常】展开）</div>';return;}
+  const r=excRecords()[selExc],isMold=r.type==='MOLD';
+  const curMold=(opts.molds||[]).find(m=>m.mold_gid===r.target);
+  const centers=prodCenters();
+  const curWc=r.wc||((opts.work_cells||[]).find(c=>c.name===r.target)||{}).work_center_name||(centers[0]||{}).name||'';
+  const wcOpts=centers.map(w=>`<option value="${esc(w.name)}" ${w.name===curWc?'selected':''}>${esc(w.name)}（生产线）</option>`).join('');
+  const cells=cellsOfCenter(curWc);
+  const cellOpts=cells.map(c=>`<option value="${esc(c.name)}" ${c.name===r.target?'selected':''}>${esc(cellLabel(c))}</option>`).join('')+
+    (r.target&&!cells.some(c=>c.name===r.target)?`<option value="${esc(r.target)}" selected>${esc(r.target)}（旧配置/非当前中心）</option>`:'');
+  box.innerHTML=`<div style="border:1px dashed var(--pri);border-radius:6px;padding:10px;margin-top:8px">
+    <div class="field"><label>异常类型</label><select id="excType" onchange="changeExcType()">
+      <option value="MOLD" ${isMold?'selected':''}>模具维修（关联零件期间禁排）</option>
+      <option value="WC" ${!isMold?'selected':''}>工位异常（工位不可用 → 切备选工艺）</option></select></div>
+    ${isMold?`<div class="field"><label>模具（可搜索）</label><div class="combo">
+      <input id="excMoldSearch" autocomplete="off" placeholder="输入模具编号 / 名称 / 零件号 / 零件名称搜索…" value="${esc(moldLabel(curMold))}" onfocus="this.select();filterMolds()" oninput="filterMolds()" onkeydown="moldKey(event)" onblur="setTimeout(()=>{const d=document.getElementById('excMoldDrop');if(d)d.style.display='none'},180)">
+      <div id="excMoldDrop" class="combo-drop"></div></div>
+      <input type="hidden" id="excTarget" value="${esc(r.target)}">
+      <div class="mut" style="margin-top:3px">支持按模具编号 / 名称 / 零件号 / 零件名称搜索（空格分隔多关键字）；选中后该模具关联零件在异常期间禁排。</div></div>`:
+      `<div class="field"><label>工作中心（生产线类型）</label><select id="excWc" onchange="changeExcWc()" style="max-width:520px">${wcOpts}</select></div>
+      <div class="field"><label>异常工位（PMBF_WORK_CELL）</label><select id="excTarget" style="max-width:760px">${cellOpts}</select>
+      <div class="mut" style="margin-top:3px">只列生产线类型工作中心下的工位；工位异常期间默认工艺禁排，尝试切非默认工艺的其他工位。</div></div>`}
+    <div class="field"><label>开始日期</label><input type="date" id="excFrom" value="${esc(r.from)}">
+      <label style="margin-left:10px">结束日期</label><input type="date" id="excTo" value="${esc(r.to)}"></div>
+    <div class="field"><label>异常原因</label><input id="excReason" value="${esc(r.reason||'')}" placeholder="如 模具维修 / 设备故障" size="50"></div>
+    ${(r.source||'manual')==='external'?`<div class="field"><label>外部单号</label><input id="excRef" value="${esc(r.external_ref||'')}" size="40" disabled><span class="mut">外部推送记录，手工只可改原因/日期</span></div>`:''}
+    <div class="row" style="margin-top:8px"><span class="spacer"></span><button class="ghost mini" onclick="closeExc()">收起</button>
+      <button class="danger mini" onclick="delExc(${selExc})">删除异常</button></div></div>`;}
+/* 模具搜索匹配（阶段 75）：4271 条下拉逐个滚动太慢，改为输入编号/名称/零件号实时过滤。 */
+function filterMolds(){const inp=document.getElementById('excMoldSearch'),drop=document.getElementById('excMoldDrop');
+  if(!inp||!drop)return;
+  const q=String(inp.value||'').trim().toLowerCase(),toks=q?q.split(/\s+/):[];
+  const cur=(document.getElementById('excTarget')||{}).value||'';
+  const list=(opts.molds||[]).filter(m=>{if(!toks.length)return true;
+    const hay=[m.mold_code,m.mold_name,m.mat_codes,m.mat_names,m.mold_gid].map(v=>String(v||'').toLowerCase()).join(' ');
+    return toks.every(t=>hay.includes(t));});
+  drop.innerHTML=list.slice(0,120).map(m=>`<div class="combo-item ${m.mold_gid===cur?'on':''}" title="${esc(moldLabel(m))}" onclick="selectMold('${esc(m.mold_gid)}')">${esc(moldLabel(m))}</div>`).join('')||
+    '<div class="combo-empty">无匹配模具（可试模具编号或零件号）</div>';
+  drop.style.display='block';}
+function selectMold(gid){const m=(opts.molds||[]).find(x=>x.mold_gid===gid);
+  const inp=document.getElementById('excMoldSearch'),hid=document.getElementById('excTarget'),drop=document.getElementById('excMoldDrop');
+  if(hid)hid.value=gid;if(inp)inp.value=m?moldLabel(m):gid;if(drop)drop.style.display='none';}
+function moldKey(e){const drop=document.getElementById('excMoldDrop');if(!drop)return;
+  if(e.key==='Escape'){drop.style.display='none';return;}
+  if(e.key==='Enter'){const first=drop.querySelector('.combo-item');if(first){first.click();e.preventDefault();}}}
+function changeExcType(){collectExc();const r=excRecords()[selExc];r.type=document.getElementById('excType').value;
+  r.target=defaultExcTarget(r.type);r.wc=r.type==='WC'?firstCell()?firstCell().work_center_name:'':'';renderExcEditor();}
+function changeExcWc(){collectExc();const r=excRecords()[selExc];const sel=document.getElementById('excWc');
+  r.wc=sel?sel.value:'';r.target=(cellsOfCenter(r.wc)[0]||{}).name||'';renderExcEditor();}
+function openExc(i){if(excOpen&&selExc!==i)collectExc();excOpen=true;selExc=i;renderExc();}
+function closeExc(){collectExc();excOpen=false;selExc=-1;renderExc();}
+function addExc(){if(excOpen)collectExc();excCfg.records=excRecords();
+  const type='WC',c=firstCell();
+  excCfg.records.push({type:type,target:c?c.name:'',wc:c?c.work_center_name:'',
+    from:curMonth?curMonth+'-01':new Date().toISOString().slice(0,8)+'01',
+    to:curMonth?curMonth+'-28':new Date().toISOString().slice(0,8)+'28',reason:'',source:'manual',external_ref:''});
+  excOpen=true;selExc=excCfg.records.length-1;renderExc();}
+function delExc(i){const r=excRecords()[i];if(!confirm('删除异常「'+(r.reason||excTargetText(r))+'」？'))return;
+  excCfg.records.splice(i,1);excOpen=false;selExc=-1;renderExc();}
+function collectExc(){if(!excOpen||selExc<0)return;const r=excRecords()[selExc];if(!r)return;
+  const $=id=>document.getElementById(id);
+  const t=$('excType'),tg=$('excTarget'),f=$('excFrom'),to=$('excTo'),rsn=$('excReason');
+  if(t)r.type=t.value;if(tg)r.target=tg.value;if(f)r.from=f.value;if(to)r.to=to.value;if(rsn)r.reason=rsn.value;
+  const w=$('excWc');if(w)r.wc=w.value;
+  const rf=$('excRef');if(rf)r.external_ref=rf.value;}
+function showExcImport(){alert('对接其他系统（预留）\n\n接口：POST /api/exception-calendar/import\n请求：{records:[{type:"MOLD"|"WC",target,from,to,reason,external_ref}], source:"external", replace:false}\n\n· type=MOLD 时 target 填模具 GID（页面显示为模具编号/名称+零件号）；type=WC 时 target 填 PMBF_WORK_CELL 工位的 NAME，可另带 wc=所属工作中心名\n· 幂等键 = 类型+目标+起止日期+外部单号，重复推送只更新原因\n· replace=true 只替换外部记录，手工记录始终保留\n· 需要后台 X-Admin-Token；当前手工录入与接口数据合并展示');}
+
+async function preview(name,team){try{const d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  const date=prompt('预览日期（YYYY-MM-DD）',today);if(!date)return;
+  const q='?date='+encodeURIComponent(date)+(name?'&shop='+encodeURIComponent(name):'')+(team?'&team='+encodeURIComponent(team):'');
+  const r=await api('/api/calendar-plan/preview'+q);
+  const slots=r.slots.map(s=>s[0]+'–'+s[1]).join('、')||'（无出勤时段）',rests=r.gaps.map(g=>g[0]+'–'+g[1]).join('、')||'无';
+  alert(`${date}（${r.calendar}）\n是否出勤：${r.workday?'是':'否'}\n出勤时段：${slots}\n休息空档：${rests}\n可用工时：${r.capacity_hours} 小时`);}catch(e){err(e)}}
+
+async function load(){const q=schemeList.length?('?scheme='+encodeURIComponent(curScheme)):(curMonth?'?month='+encodeURIComponent(curMonth):'');
+  const d=await api('/api/calendar-plan'+q);
+  const ex=await api('/api/exception-calendar');
+  excCfg={records:ex.records||[],updated_at:ex.updated_at};excOpen=false;selExc=-1;
+  periodDraft=null;
+  full={months:d.months||{},active_month:d.active_month||'',schemes:d.schemes||[],active_scheme:d.active_scheme||'',updated_at:d.updated_at};
+  if(d.labels)schemeLabels=d.labels;
+  if(d.schemes&&d.schemes.length){schemeList=d.schemes;
+    if(!curScheme||!schemeList.includes(curScheme))curScheme=d.active_scheme||schemeList[0];
+    curMonth=curScheme;plan=d.config;}
+  else if(d.months&&d.months.length){schemeList=[];if(!curMonth||!d.months.includes(curMonth))curMonth=d.active_month||d.months[0];plan=d.config;}
+  else{schemeList=[];curMonth='';plan=d.config;}
+  const sb=document.getElementById('mainSaveBtn');if(sb)sb.textContent=VIEWER?'保存异常登记':'保存（立即生效）';
+  renderSchemes();renderMonths();render();}
+async function init(){try{opts=await api('/api/calendar-plan/options?scheme='+encodeURIComponent(curScheme));
+  document.getElementById('optInfo').textContent=`区域 ${opts.areas.length} · 工作中心 ${opts.work_centers.length} · 工位 ${(opts.work_cells||[]).length} · 模具 ${(opts.molds||[]).length} · 班组 ${(opts.att_groups||[]).length} · 班次 ${(opts.shifts||[]).length}`;
+  await load();}catch(e){err(e)}}
+async function render(){if(!plan)return;renderGlobal();renderShifts();renderShops();renderWcPick();renderWcEdit();renderYearOverview();renderExc();bindAll();}
+
+/* 启动：先探测后台免密开关。免密时直接进（保留 ?view=1 只读横幅）；关闭时沿用原登录/浏览模式。 */
+async function showCalVersion(){
+  try{const d=await fetch('/api/health').then(r=>r.json());
+   const t=document.getElementById('calVerTag');
+   if(t){t.textContent='v'+d.version+' · 阶段'+d.stage+' · '+d.build_date;
+    t.title='版本 '+d.version+'\n阶段 '+d.stage+'\n发版 '+d.build_date+'\n'+(d.summary||'');}
+  }catch(e){}}
+async function boot(){
+  showCalVersion();
+  try{const r=await fetch('/api/calendar/auth');if(r.ok)noAuth=!!(await r.json()).no_auth;}catch(e){}
+  if(VIEWER){
+    if(noAuth){showApp();await init();}else{await enterViewer();}
+    return;
+  }
+  if(noAuth||token){showApp();await init();}else{showLogin();}
+}
+boot().catch(e=>err(e));
+</script>
+</body>
+</html>

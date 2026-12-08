@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自动排产（MRP + APS）使用培训 · 计划员操作手册</title>
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--line:#e4e8ef;--txt:#1f2329;--mut:#646a73;--pri:#3370ff;--pri-soft:#eaf1ff;--ok:#2e9e56;--ok-soft:#e9f7ee;--warn:#d83931;--warn-soft:#fff0ef;--amber:#b26a00;--amber-soft:#fff6e6;--purple:#7048c4;--purple-soft:#f1ecfb;--code:#0f1b33}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.75 "Microsoft YaHei","PingFang SC",Segoe UI,sans-serif}
+a{color:var(--pri);text-decoration:none}
+.layout{display:flex;max-width:1500px;margin:0 auto;align-items:flex-start}
+nav{position:sticky;top:0;width:230px;flex:0 0 230px;height:100vh;overflow:auto;padding:22px 14px 40px;background:#fff;border-right:1px solid var(--line)}
+nav .brand{font-size:15px;font-weight:700;margin-bottom:2px}
+nav .sub{font-size:11px;color:var(--mut);margin-bottom:16px}
+nav a{display:block;padding:6px 10px;margin:2px 0;border-radius:6px;color:var(--mut);font-size:13px}
+nav a:hover{background:var(--pri-soft);color:var(--pri)}
+nav a.hot{color:var(--purple);font-weight:600}
+main{flex:1;min-width:0;padding:26px 34px 80px}
+header.hero{background:linear-gradient(120deg,#1f3f8f,#3370ff);color:#fff;border-radius:14px;padding:26px 30px;box-shadow:0 8px 26px rgba(51,112,255,.18)}
+header.hero h1{margin:0 0 8px;font-size:26px;letter-spacing:.5px}
+header.hero p{margin:4px 0;opacity:.94;font-size:13px}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:3px 10px;border-radius:12px;font-size:12px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin-top:18px;box-shadow:0 2px 8px rgba(20,40,80,.03)}
+h2{font-size:19px;margin:0 0 14px;padding-bottom:9px;border-bottom:2px solid var(--pri-soft);display:flex;align-items:center;gap:9px}
+h2 .num{display:inline-flex;width:26px;height:26px;border-radius:7px;background:var(--pri);color:#fff;align-items:center;justify-content:center;font-size:13px}
+h2.core .num{background:var(--purple)}
+h2 .pill{font-size:11px;font-weight:400;background:var(--purple-soft);color:var(--purple);padding:2px 8px;border-radius:10px}
+h3{font-size:15px;margin:18px 0 8px;color:#22304a}
+h4{font-size:13px;margin:12px 0 6px;color:var(--mut)}
+p{margin:7px 0}
+ul,ol{margin:7px 0;padding-left:22px}
+li{margin:4px 0}
+b,strong{color:#16243d}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f2f5fa;font-weight:600;white-space:nowrap}
+tr:nth-child(even) td{background:#fbfcfe}
+code{font-family:Consolas,"Courier New",monospace;background:#f2f4f8;padding:1px 5px;border-radius:4px;font-size:12px;color:#334}
+.formula{background:var(--code);color:#dce8ff;border-radius:9px;padding:12px 16px;font-family:Consolas,monospace;font-size:13px;line-height:1.9;overflow:auto;margin:10px 0}
+.mindmap{background:#fbfcfe;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:12px 0;overflow:auto}
+.mindmap svg{display:block;width:100%;min-width:900px;height:auto}
+.mindmap .cap{font-size:12px;color:var(--mut);text-align:center;margin-top:2px}
+.formula .k{color:#7fd1ff}.formula .v{color:#ffd479}.formula .c{color:#8fa3c4}
+.cards{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.card2{flex:1 1 240px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:#fcfdff}
+.card2 .t{font-weight:700;font-size:13px;margin-bottom:5px;color:var(--pri)}
+.card2.purple .t{color:var(--purple)}.card2.amber .t{color:var(--amber)}
+.note{border-left:4px solid var(--pri);background:var(--pri-soft);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0;font-size:13px}
+.warn{border-left-color:var(--warn);background:var(--warn-soft)}
+.amber{border-left-color:var(--amber);background:var(--amber-soft)}
+.good{border-left-color:var(--ok);background:var(--ok-soft)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--pri-soft);color:var(--pri);margin-right:4px}
+.tag.p{background:var(--purple-soft);color:var(--purple)}
+.tag.a{background:var(--amber-soft);color:var(--amber)}
+.tag.g{background:var(--ok-soft);color:var(--ok)}
+.steps{counter-reset:s;list-style:none;padding:0}
+.steps li{position:relative;padding:10px 12px 10px 46px;border:1px solid var(--line);border-radius:9px;margin:8px 0;background:#fcfdff}
+.steps li:before{counter-increment:s;content:counter(s);position:absolute;left:12px;top:11px;width:22px;height:22px;border-radius:50%;background:var(--pri);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center}
+details{border:1px solid var(--line);border-radius:8px;margin:7px 0;background:#fff}
+summary{cursor:pointer;padding:9px 12px;font-weight:600;font-size:13px;color:#243457}
+details>div{padding:0 14px 10px;font-size:13px;color:#3d4757}
+.small{font-size:12px;color:var(--mut)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:8px 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.flow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:10px 0}
+.flow span{background:#f2f5fa;border:1px solid var(--line);padding:6px 9px;border-radius:6px;font-size:12px}
+.flow em{color:var(--pri);font-style:normal;font-weight:700}
+.printbar{position:fixed;right:22px;bottom:22px;display:flex;gap:8px}
+.printbar button{border:1px solid var(--pri);background:#fff;color:var(--pri);border-radius:20px;padding:8px 15px;cursor:pointer;font-size:13px;box-shadow:0 3px 12px rgba(20,40,80,.12)}
+.printbar button:hover{background:var(--pri);color:#fff}
+footer{text-align:center;color:var(--mut);font-size:12px;margin-top:30px}
+@media print{nav,.printbar{display:none}main{padding:0}section{break-inside:avoid;box-shadow:none;border:1px solid #ccc}header.hero{box-shadow:none}}
+@media(max-width:900px){nav{display:none}main{padding:16px}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">自动排产 · 培训手册</div>
+  <div class="sub">MRP + APS · 计划员操作 · v0.3.1</div>
+  <a href="#agenda">0 · 培训议程</a>
+  <a href="#know">1 · 先建立 3 个认知</a>
+  <a href="#map">2 · 界面地图</a>
+  <a href="#quick">3 · 快速上手 5 步</a>
+  <a href="#mrp" class="hot">4 · MRP（重点）</a>
+  <a href="#pack" class="hot">5 · 包装计划（重点）</a>
+  <a href="#compare" class="hot">6 · 两套逻辑对照</a>
+  <a href="#tools">7 · 负荷 / 缺件 / 出勤</a>
+  <a href="#faq">8 · 常见问题</a>
+  <a href="#roadmap" class="hot">9 · 规划中功能</a>
+  <a href="#practice">10 · 上机练习</a>
+  <a href="#redline">11 · 红线与求助</a>
+</nav>
+<main>
+
+<header class="hero">
+  <h1>自动排产（MRP + APS）使用培训</h1>
+  <p>面向计划员：从提取订单到 MRP、APS、包装计划、负荷与缺件的完整操作</p>
+  <p>本手册按系统 v0.3.1 / 阶段96 页面编写；所有按钮名称与线上页面一致</p>
+  <p><b>当前进度边界</b>：已完成并可供日常使用的是<b>包装计划、MRP、APS</b>；其中 <b>APS 排程结果仍在检讨完善</b>，使用中如有疑问请反馈；流程图第 ⑨ 站【自动派单】仅为规划入口，<b>尚未实现，不作为本次培训内容</b>。</p>
+  <div class="badges">
+    <span class="badge">MES 只读 · 不改正式服</span>
+    <span class="badge">MRP / APS 使用本地快照</span>
+    <span class="badge">包装计划与 MRP 相互独立</span>
+    <span class="badge">计算在服务器内存完成</span>
+    <span class="badge">已实现：包装计划 / MRP / APS（APS 待检讨）</span>
+    <span class="badge">自动派单：规划中，暂不可用</span>
+  </div>
+</header>
+
+<section id="agenda">
+  <h2><span class="num">0</span>培训议程</h2>
+  <table>
+    <thead><tr><th>序号</th><th>议题</th><th>对应章节</th><th>培训目标</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>系统定位与界面地图</td><td>1、2</td><td>理解"只读 MES、本地快照计算"，认识页头 / 快照条 / 流程图 / 四个 Sheet</td></tr>
+      <tr><td>2</td><td>快速上手：跑通一次完整流程</td><td>3</td><td>能独立完成提取订单 → MRP → APS → 甘特 → 导出</td></tr>
+      <tr><td>3</td><td>MRP 计算逻辑 / 数据来源 / 参数设置</td><td>4</td><td>讲清交期与开工怎么算、数据从哪来、哪些参数会影响结果</td></tr>
+      <tr><td>4</td><td>包装计划计算逻辑 / 数据来源 / 参数设置</td><td>5</td><td>讲清线边出货与包装班、工时与配员、最迟完工与让位调整</td></tr>
+      <tr><td>5</td><td>MRP 与包装两套逻辑对照</td><td>6</td><td>能说清两者为什么不互相影响，避免参数误用</td></tr>
+      <tr><td>6</td><td>负荷分析 / 缺件提醒 / 出勤浏览</td><td>7</td><td>会用辅助页判断产能与缺件，只读查看出勤日历</td></tr>
+      <tr><td>7</td><td>常见问题与规划功能介绍</td><td>8、9</td><td>能自查常见异常；了解规划中的"计划规划功能"将基于订单/预示自动生成安全库存与经济批量</td></tr>
+      <tr><td>8</td><td>上机练习与答疑</td><td>10、11</td><td>现场练习，记住红线与求助路径</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="know">
+  <h2><span class="num">1</span>先建立 3 个认知</h2>
+  <div class="cards">
+    <div class="card2"><div class="t">① MES 只读</div>
+      <p>系统访问正式 MES 的 Oracle 数据库，<b>只查询、不写入</b>。所有计算基于本机 SQLite 快照，不改 MES 任何数据。</p></div>
+    <div class="card2"><div class="t">② 计算在服务器内存</div>
+      <p>浏览器只发请求和显示结果；MRP / APS 由服务器上的服务进程读取快照与配置，在<b>服务器内存</b>中完成计算，结果写回本地库。</p></div>
+    <div class="card2 purple"><div class="t">③ 两套逻辑独立</div>
+      <p><b>MRP</b> 回答"缺什么、什么时候要开工"；<b>包装计划</b>回答"怎么包、哪天包、会不会超期"。包装参数不进 MRP，MRP 结果也不替包装排程。</p></div>
+  </div>
+  <div class="note"><b>快照是什么？</b>页头"快照 2026-11-27 16:44:02 …"是本系统的数据底座。鼠标悬停可看同步时间、来源、需求范围、字段版本和 18 张表的行数。<b>点【重新同步 MES 快照】会整表覆盖并清空需求批次</b>，需要重新【提取订单】；但不会删除 MRP/APS 结果与配置。</div>
+</section>
+
+<section id="map">
+  <h2><span class="num">2</span>界面地图</h2>
+  <table>
+    <thead><tr><th>区域</th><th>内容</th><th>计划员常用操作</th></tr></thead>
+    <tbody>
+      <tr><td>页头</td><td>标题、版本标签、MES 连接、出勤设置、后台配置</td><td>确认版本与 MES 地址；【出勤设置】可免密进入浏览</td></tr>
+      <tr><td>快照条</td><td>快照时间/行数、重新同步、清空计算结果</td><td>悬停看明细；基础资料变更后重新同步</td></tr>
+      <tr><td>9 站流程图</td><td>①选日期 ②提取订单 ③需求批次 ④生成 MRP ⑤MRP 结果 ⑥生成 APS ⑦APS 方案 ⑧任务/甘特 ⑨自动派单（规划中，暂不可用）</td><td>绿色=已完成，蓝色=当前 Sheet；点击站点直接切换。前 8 站可用；第 ⑨ 站仅规划展示</td></tr>
+      <tr><td>4 个 Sheet</td><td>1 需求选择 / 2 MRP 结果 / 3 APS 方案 / 4 自动派单（规划中，未实现）</td><td>菜单式切换；日常使用集中在前三个 Sheet，第 4 个仅显示规划说明</td></tr>
+      <tr><td>结果区页签</td><td>订单信息、包装计划、负荷分析、缺件提醒；MRP 明细、BOM 视图、异常清单；APS 任务、甘特图</td><td>生成结果后在此查看、筛选、导出、全屏</td></tr>
+    </tbody>
+  </table>
+  <p class="small">表格通用操作：【搜索】按关键字过滤；【导出 CSV】导出当前筛选的全量结果；【全屏显示】铺满窗口（退出按钮固定在右上角，也可按 Esc）；所有明细表支持滚动时表头吸顶。</p>
+</section>
+
+<section id="quick">
+  <h2><span class="num">3</span>快速上手：5 步跑通一次</h2>
+  <div class="flow"><span>① 选日期口径与范围</span><em>→</em><span>② 提取订单</span><em>→</em><span>③ 批次行【生成 MRP】</span><em>→</em><span>④ MRP 批次行【生成 APS】</span><em>→</em><span>⑤ 看任务 / 甘特 / 导出</span></div>
+  <ol class="steps">
+    <li><b>确认快照</b>：页头快照时间不是空白，来源与当前 MES 地址一致（不一致会有"请重新同步"提示）。</li>
+    <li><b>Sheet 1 提取订单</b>：选日期口径（默认<b>取货日期</b>），填起止日期；一般保持【外购件展开BOM】勾选；点【提取订单】。下方出现需求批次。</li>
+    <li><b>生成 MRP</b>：在需求批次行点【生成 MRP】。同一批次再算时按钮变绿【已生成MRP】，再点弹【重新生成】或【查看MRP】，不会误覆盖。</li>
+    <li><b>生成 APS</b>：切到 Sheet 2，先在右上角选【出勤方案】（默认方案1），再在 MRP 批次行点【生成 APS】。已排程则按钮变绿【已生成APS】。</li>
+    <li><b>查看结果</b>：切到 Sheet 3，点【看任务】或【甘特图】，可搜索、导出 CSV、全屏；有异常时看【异常清单】。</li>
+  </ol>
+  <div class="note good"><b>三条最容易踩的坑</b>：① 重新同步快照后需求批次被清空 → 重新提取订单；② 改了参数但结果没变 → 参数在生成时冻结，必须重新生成对应计划；③ 历史批次仍是旧口径 → 要按新口径看，就重新生成 MRP / APS。</div>
+</section>
+
+<section id="mrp">
+  <h2 class="core"><span class="num">4</span>MRP：计算逻辑 / 数据来源 / 参数设置 <span class="pill">重点</span></h2>
+
+  <div class="mindmap">
+  <svg viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MRP 计算过程脑图">
+    <text x="580" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2329">MRP 计算过程脑图（阶段94 / v0.3.1）</text>
+    <path d="M180 285 H215 M215 70 V500" stroke="#b9c6dd" stroke-width="2" fill="none"/>
+    <path d="M215 70 H240 M215 170 H240 M215 270 H240 M215 370 H240 M215 470 H240" stroke="#b9c6dd" stroke-width="2" fill="none"/>
+    <rect x="20" y="245" width="160" height="80" rx="12" fill="#3370ff"/>
+    <text x="100" y="280" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">MRP 计算</text>
+    <text x="100" y="303" text-anchor="middle" font-size="12" fill="#e8f0ff">服务器内存 · 只用快照</text>
+
+    <rect x="240" y="44" width="160" height="52" rx="9" fill="#eaf1ff" stroke="#3370ff"/>
+    <text x="320" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#1f3f8f">① 数据来源</text>
+    <text x="320" y="86" text-anchor="middle" font-size="11" fill="#44557a">MES 只读快照</text>
+    <rect x="420" y="38" width="720" height="64" rx="8" fill="#f5f8ff" stroke="#dbe6fb"/>
+    <text x="436" y="60" font-size="13" fill="#243457">需求：SO_MRP 正式订单 + SO_PRESOMAIN 最新预示（CMEMO 非空排除）</text>
+    <text x="436" y="80" font-size="13" fill="#243457">基础：BOM · 物料 UDA1N / UDA1 · 结存 stock_balance · 路线 CYCLE_TIME · 日历</text>
+
+    <rect x="240" y="144" width="160" height="52" rx="9" fill="#f1ecfb" stroke="#7048c4"/>
+    <text x="320" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#57309e">② 顶层成品</text>
+    <text x="320" y="186" text-anchor="middle" font-size="11" fill="#70579e">交期 + 开工</text>
+    <rect x="420" y="138" width="720" height="64" rx="8" fill="#f8f5ff" stroke="#e5dcf8"/>
+    <text x="436" y="160" font-size="13" fill="#243457">最迟完工 = 取货日 − 包装完工提前期（2天） 或 到货日 − TQQ_A + TQQ_B</text>
+    <text x="436" y="180" font-size="13" fill="#243457">计划开工 = 交期 − 未发数量 × 单件节拍 ÷ 3600 ÷ 每班小时；无节拍回退 UDA1</text>
+
+    <rect x="240" y="244" width="160" height="52" rx="9" fill="#e9f7ee" stroke="#2e9e56"/>
+    <text x="320" y="266" text-anchor="middle" font-size="14" font-weight="700" fill="#1d7140">③ 子件逐层</text>
+    <text x="320" y="286" text-anchor="middle" font-size="11" fill="#3f805a">倒推不叠加</text>
+    <rect x="420" y="238" width="720" height="64" rx="8" fill="#f3fbf5" stroke="#d8efdf"/>
+    <text x="436" y="260" font-size="13" fill="#243457">子件最迟完工 = 父件最迟完工 − UDA1N（秒）÷ 86400 = 天，逐层传递</text>
+    <text x="436" y="280" font-size="13" fill="#243457">UDA1N 空按 0 天；包装工时 / 物流转移 / 配员不进 MRP（阶段94 撤销）</text>
+
+    <rect x="240" y="344" width="160" height="52" rx="9" fill="#fff6e6" stroke="#b26a00"/>
+    <text x="320" y="366" text-anchor="middle" font-size="14" font-weight="700" fill="#8a5200">④ 库存净算</text>
+    <text x="320" y="386" text-anchor="middle" font-size="11" fill="#9a7028">LLC 统一占用</text>
+    <rect x="420" y="338" width="720" height="64" rx="8" fill="#fffbf2" stroke="#f5e2b8"/>
+    <text x="436" y="360" font-size="13" fill="#243457">可用库存 = 结存 − 安全库存（负记 0）；同一物料按最低层码 LLC 汇总</text>
+    <text x="436" y="380" font-size="13" fill="#243457">全部需求按交期先后排序，早交期优先扣库；预示备注不参与</text>
+
+    <rect x="240" y="444" width="160" height="52" rx="9" fill="#fff0ef" stroke="#d83931"/>
+    <text x="320" y="466" text-anchor="middle" font-size="14" font-weight="700" fill="#a32822">⑤ 输出与生效</text>
+    <text x="320" y="486" text-anchor="middle" font-size="11" fill="#b05752">参数生成时冻结</text>
+    <rect x="420" y="438" width="720" height="64" rx="8" fill="#fff7f6" stroke="#f7d9d6"/>
+    <text x="436" y="460" font-size="13" fill="#243457">MRP 明细 · 分类计划 · BOM 视图 · 二维汇总 · 异常清单 · CSV 导出</text>
+    <text x="436" y="480" font-size="13" fill="#243457">改参数需重新生成 MRP；历史批次保持生成当时口径</text>
+  </svg>
+  <div class="cap">读图顺序：左侧数据来源 → 顶层成品 → 子件逐层 → 库存占用 → 输出结果；包装参数不在图中，因为不进 MRP。</div>
+  </div>
+
+  <h3>4.1 计算逻辑（阶段94 / v0.3.1 最终口径）</h3>
+  <div class="formula">
+<span class="c"># ① 顶层成品的"最迟完工"</span>
+取货口径（默认）：<span class="v">交期 = 物流取货日 DGETDATE − 包装完工提前期（默认 2 天）</span>
+到货口径：        <span class="v">交期 = 交货日期 DARRIVEDATE − 运输入库提前期（TQQ_A + TQQ_B）</span>
+
+<span class="c"># ② 顶层计划开工 = 交期 − 未发数量 × 单件工时</span>
+单件工时 = 默认工艺路线各工序 <span class="k">CYCLE_TIME</span>（秒/件）之和
+折算天数 = 未发数量 × 单件秒 ÷ 3600 ÷ <span class="k">每班小时</span>（默认 8）
+无节拍时回退固定提前期 <span class="k">UDA1</span>（天，采购提前期）
+
+<span class="c"># ③ 各层子件逐层倒推（包装参数不参与）</span>
+子件最迟完工 = 父件最迟完工 − <span class="k">UDA1N（秒）÷ 86400 = 天</span>
+UDA1N 为空按 0 天；逐层传递，不叠加包装工时 / 物流转移
+  </div>
+  <div class="note warn"><b>常见误解</b>：<code>UDA1</code> 是<b>采购提前期（天）</b>，作用在外购件；逐层倒推用的是 <code>UDA1N</code>（<b>秒</b>）：86400=1 天、172800=2 天、43200=0.5 天。<code>UDA3</code> 是 <code>I 8-10</code> 之类备注文本，<b>不用于计算</b>。v0.3.0 曾误用 UDA3 导致交期推到几个月前，v0.3.1 已纠正。</div>
+  <div class="note"><b>库存与净需求</b>：用<b>结存口径</b>（最近扎帐期期末 + 扎账后出入库，数据表 <code>stock_balance</code>）扣库；同一物料按最低层码（LLC）汇总需求，按交期先后统一占用；可用库存 = 结存 − 安全库存（负记 0）。明细列<b>「取货日」</b>是<b>订单上的取货日 DGETDATE</b>（v0.3.5 / 阶段102 起）：同一发行号顶层与子件显示同一天，便于认同一批订单；<b>「最迟完工时刻」</b>才是本行按提前期倒推的完工时刻（取货日 − 提前期，子件逐层再减），不是订单交期。</div>
+
+  <div class="note"><b>明细排序（v0.3.6 / 阶段103 起）</b>：MRP 明细（页面 + 导出）按<b>订单 BOM</b> 排——同一发行号的成品与子件连续显示，顶层（层级 0）在前，子件按层级往下，同层按物料编码。旧版按最迟完工时刻排，会把同一张订单的子件拆散到不同日期。这只是显示顺序，不影响计算。</div>
+
+  <h3>4.2 数据来源（全部来自 MES 只读快照）</h3>
+  <table>
+    <thead><tr><th>用途</th><th>数据表 / 字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>需求</td><td><code>SO_MRP</code> + <code>SO_PRESOMAIN</code> / 最新预示</td><td>正式订单取需求；预示按各制单人最新一批；<b>预示备注 CMEMO 非空的行不参与运算</b></td></tr>
+      <tr><td>BOM 结构</td><td><code>MBB_PRODU_BOM</code></td><td>逐层展开；外购件（01/04 前缀）也按 BOM 向下展开</td></tr>
+      <tr><td>物料主数据</td><td><code>MBB_BD_MRL</code>：<code>UDA1N</code> / <code>UDA1</code> / 安全库存</td><td>子件提前期与外购件采购提前期来源</td></tr>
+      <tr><td>库存结存</td><td><code>stock_balance</code></td><td>结存口径，MRP 实际扣库基准；视图库存仅作对照</td></tr>
+      <tr><td>工艺路线</td><td><code>route_product</code> / <code>route_line</code> / <code>route_op</code>.CYCLE_TIME</td><td>顶层单件工时来源；无默认路线或全无节拍则回退 UDA1</td></tr>
+      <tr><td>工作中心 / 区域 / 工位</td><td><code>work_center</code> / <code>location</code> / <code>work_cell</code></td><td>MRP 分类与区域归属</td></tr>
+      <tr><td>日历</td><td><code>calendar</code></td><td>休息日与工作日历，倒排时跳过非工作日</td></tr>
+    </tbody>
+  </table>
+  <p class="small">上表的数据由【重新同步 MES 快照】一次性拉取，MRP 运行期间<b>不再访问 MES</b>。v0.3.8 起，点【提取订单】时还会<b>同步只读刷新库存快照</b>，让订单完工数量与库存取数时点一致，避免可用库存与台账对不上；提取完成提示会显示库存时点。要改字段取数口径，需管理员在【后台配置 → 字段映射配置】修改并重新同步。</p>
+
+  <h3>4.3 参数设置（哪些会影响 MRP）</h3>
+  <table>
+    <thead><tr><th>参数</th><th>位置</th><th>作用</th><th>生效方式</th></tr></thead>
+    <tbody>
+      <tr><td>日期口径（取货 / 到货）</td><td>Sheet 1 提取区</td><td>决定顶层交期公式：取货−N天 或 到货−物流时间</td><td>提取时选定，随批次保存</td></tr>
+      <tr><td>库存取数时点（v0.3.8）</td><td>Sheet 1【提取订单】</td><td>提取时同步只读刷新库存快照，让订单完工数量与库存取数时点一致；刷新失败则中止提取</td><td>提取时自动生效；历史批次需重新提取并重跑 MRP</td></tr>
+      <tr><td>汇总日期口径（计划开工 / 到货日 / 订单取货日）</td><td>二维汇总、BOM 视图的「日期口径」下拉</td><td>决定订单差额按哪个日期横向展开（v0.3.7 起可按需选<b>订单取货日</b>，按订单 DGETDATE 汇总；历史批次无该值回退到货日）</td><td>切换下拉即时生效，不改 MRP 计算结果</td></tr>
+      <tr><td>外购件展开BOM</td><td>Sheet 1 提取区</td><td>01 / 04 外购件是否继续向下展开 BOM，默认勾选</td><td>生成 MRP 时生效</td></tr>
+      <tr><td>包装完工提前期 <code>finish_ahead_days</code></td><td>【包装计划】页参数卡 / 后台【工艺排产参数】</td><td>通用参数，默认 2 天；取货口径下 MRP 顶层交期也用它</td><td>保存后需重新生成 MRP</td></tr>
+      <tr><td>MRP 顶层按数量×工时倒推开工</td><td>【包装计划】页参数卡</td><td>开关：开=按节拍算开工；关=回退固定提前期</td><td>保存后需重新生成 MRP</td></tr>
+      <tr><td>每班小时 / 工时折算上限</td><td>同上</td><td>默认 8 小时；上限防异常节拍把开工日推到很久以前</td><td>保存后需重新生成 MRP</td></tr>
+      <tr><td>MRP 分类规则</td><td>后台【MRP分类配置】</td><td>采购按编码前缀，其余按工作中心区域归类</td><td>保存立即生效，历史批次免重算</td></tr>
+    </tbody>
+  </table>
+  <div class="note amber"><b>红线</b>：包装计划页的"内部物流转移时间""包装生产天数""配员"等参数<b>不进入 MRP</b>（阶段94 已全部撤销）。不要把包装参数当作 MRP 提前期来调。</div>
+</section>
+
+<section id="pack">
+  <h2 class="core"><span class="num">5</span>包装计划：计算逻辑 / 数据来源 / 参数设置 <span class="pill">重点</span></h2>
+  <p>入口：Sheet 1 需求批次行点【包装计划】，或页签【包装计划】。<b>它是独立的一套排程，不进 MRP、也不进 APS。</b></p>
+
+  <div class="mindmap">
+  <svg viewBox="0 0 1160 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="包装计划计算过程脑图">
+    <text x="580" y="22" text-anchor="middle" font-size="15" font-weight="700" fill="#1f2329">包装计划计算过程脑图（独立排程，不进 MRP / APS）</text>
+    <path d="M180 285 H215 M215 70 V500" stroke="#b9c6dd" stroke-width="2" fill="none"/>
+    <path d="M215 70 H240 M215 170 H240 M215 270 H240 M215 370 H240 M215 470 H240" stroke="#b9c6dd" stroke-width="2" fill="none"/>
+    <rect x="20" y="245" width="160" height="80" rx="12" fill="#7048c4"/>
+    <text x="100" y="280" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">包装计划</text>
+    <text x="100" y="303" text-anchor="middle" font-size="12" fill="#f0eaff">按包装方式排</text>
+
+    <rect x="240" y="44" width="160" height="52" rx="9" fill="#eaf1ff" stroke="#3370ff"/>
+    <text x="320" y="66" text-anchor="middle" font-size="14" font-weight="700" fill="#1f3f8f">① 分包装方式</text>
+    <text x="320" y="86" text-anchor="middle" font-size="11" fill="#44557a">客户 + 仕向地 + 物料</text>
+    <rect x="420" y="38" width="720" height="64" rx="8" fill="#f5f8ff" stroke="#dbe6fb"/>
+    <text x="436" y="60" font-size="13" fill="#243457">货流表 BZFS：2 = 线边出货（母件完工即出货，不占班组）</text>
+    <text x="436" y="80" font-size="13" fill="#243457">0 / 1 / 3 = 包装班：国内 / 海外 / 涂装，三条独立人力池</text>
+
+    <rect x="240" y="144" width="160" height="52" rx="9" fill="#f1ecfb" stroke="#7048c4"/>
+    <text x="320" y="166" text-anchor="middle" font-size="14" font-weight="700" fill="#57309e">② 待包装数量</text>
+    <text x="320" y="186" text-anchor="middle" font-size="11" fill="#70579e">默认不算预示</text>
+    <rect x="420" y="138" width="720" height="64" rx="8" fill="#f8f5ff" stroke="#e5dcf8"/>
+    <text x="436" y="160" font-size="13" fill="#243457">待包装 = 订单数量 − 已完工数量 COMPLETE_QTY</text>
+    <text x="436" y="180" font-size="13" fill="#243457">正式订单先排满人力池，预示后补剩余产能（可选）</text>
+
+    <rect x="240" y="244" width="160" height="52" rx="9" fill="#e9f7ee" stroke="#2e9e56"/>
+    <text x="320" y="266" text-anchor="middle" font-size="14" font-weight="700" fill="#1d7140">③ 工时与产能</text>
+    <text x="320" y="286" text-anchor="middle" font-size="11" fill="#3f805a">SPH = 分钟/件</text>
+    <rect x="420" y="238" width="720" height="64" rx="8" fill="#f3fbf5" stroke="#d8efdf"/>
+    <text x="436" y="260" font-size="13" fill="#243457">节拍 = SPH × 60 ÷ 配员（秒/件）　产能 = 60 × 配员 ÷ SPH（件/时）</text>
+    <text x="436" y="280" font-size="13" fill="#243457">工时合计 = 数量 × SPH ÷ 配员 ÷ 60（小时）；未匹配工时显示 0 并注明</text>
+
+    <rect x="240" y="344" width="160" height="52" rx="9" fill="#fff6e6" stroke="#b26a00"/>
+    <text x="320" y="366" text-anchor="middle" font-size="14" font-weight="700" fill="#8a5200">④ 日期与约束</text>
+    <text x="320" y="386" text-anchor="middle" font-size="11" fill="#9a7028">出勤 + 分件</text>
+    <rect x="420" y="338" width="720" height="64" rx="8" fill="#fffbf2" stroke="#f5e2b8"/>
+    <text x="436" y="360" font-size="13" fill="#243457">最迟完工 = 取货日 − 包装完工提前期；启动按出勤时段与节拍倒推</text>
+    <text x="436" y="380" font-size="13" fill="#243457">分件缺口 = 结存 − 安全库存折算不足，排后面并标【计划延后】</text>
+
+    <rect x="240" y="444" width="160" height="52" rx="9" fill="#fff0ef" stroke="#d83931"/>
+    <text x="320" y="466" text-anchor="middle" font-size="14" font-weight="700" fill="#a32822">⑤ 超期与输出</text>
+    <text x="320" y="486" text-anchor="middle" font-size="11" fill="#b05752">让位调整不排到昨天</text>
+    <rect x="420" y="438" width="720" height="64" rx="8" fill="#fff7f6" stroke="#f7d9d6"/>
+    <text x="436" y="460" font-size="13" fill="#243457">先正排找超期 → 按交期 / 齐套 / 启动窗口让位（仅超期减少才保留）</text>
+    <text x="436" y="480" font-size="13" fill="#243457">输出任务表 · 统计卡 · 负荷率 · CSV；参数卡改完点【保存并重算】</text>
+  </svg>
+  <div class="cap">读图顺序：先分包装方式 → 算待包装数量 → 算工时产能 → 按出勤与分件排日期 → 超期让位并输出；全程不进 MRP / APS。</div>
+  </div>
+
+  <h3>5.1 计算逻辑</h3>
+  <div class="formula">
+<span class="c"># ① 先定包装方式（客户 + 仕向地 + 物料 → 货流表 BZFS）</span>
+<span class="v">BZFS=2</span> 线边出货：母件完工即出货，不占包装班组
+<span class="v">BZFS=0/1/3</span> 包装班包装：国内包装 / 海外包装 / 涂装包装
+
+<span class="c"># ② 待包装数量</span>
+待包装 = <span class="k">订单数量 − 已完工数量（COMPLETE_QTY）</span>
+
+<span class="c"># ③ 工时与产能（包装工时表 SPH = 单件耗用分钟数）</span>
+节拍(秒/件) = SPH × 60 ÷ 配员
+产能(件/时) = 60 × 配员 ÷ SPH
+工时合计(小时) = 数量 × SPH ÷ 配员 ÷ 60
+
+<span class="c"># ④ 日期与预警</span>
+最迟完工 = 物流取货日 − <span class="k">包装完工提前期（默认 2 天）</span>
+最迟启动生产 = 最迟完工日按出勤与节拍倒推
+晚于最迟 = 计划开工晚于最迟启动；超期 = 计划完工日晚于最迟完工
+  </div>
+  <ul>
+    <li><b>超期让位（阶段89）</b>：先正排找超期；有超期时按"交期在前 → 分件齐套先排 → 最迟启动窗口内调整"重排，只有超期数量<b>严格减少</b>才保留调整。调整过的行在【让位调整】列标 1，说明列写明原因；仍装不下的行标【晚于最迟】【超期】，提示加急分件或加人/加班，<b>不会偷偷排到昨天</b>。</li>
+    <li><b>分件缺口</b>：分件可用量 = 结存 − 安全库存（与 MRP 同口径）；ZP 组按 BOM 单位用量折算需求。缺口 &gt; 0 的任务排在后面，显示【分件缺口】&gt;0、【计划延后】=1，说明"最迟在启动前入库"。系统没有未来入库日期，不会伪造提前开工。</li>
+    <li><b>预示订单</b>：默认<b>不算</b>。勾选参数卡"包装计划不计算预示订单"时只看正式订单；取消勾选后正式订单先排满人力池、预示后补剩余产能，实测不影响正式任务的开工/完工时间。</li>
+    <li><b>三条线独立产能</b>：国内 / 海外 / 涂装包装各有独立人力池与出勤窗口，同一时刻可并行排产；BZFS=2 线边出货与未匹配货流不占班组。三组各配 49 人时总上限是 147 人，若要维持原总人数请分别填写（如 20/20/9）。</li>
+  </ul>
+
+  <h3>5.2 数据来源</h3>
+  <table>
+    <thead><tr><th>用途</th><th>数据表 / 字段</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>需求与待包装量</td><td>当前需求批次订单行、<code>COMPLETE_QTY</code></td><td>与 MRP 用同一批需求，但包装只算待包装数量</td></tr>
+      <tr><td>包装方式</td><td><code>HP_GOODSFLOW.BZFS</code></td><td>客户 + 仕向地 + 物料匹配；0/1/3 包装班，2 线边出货</td></tr>
+      <tr><td>包装工时 / 配员</td><td>包装工时表 <code>SPH</code> / <code>PY</code></td><td>按仕向地精确匹配，未匹配按 BZFS 用国内/海外兜底，仍无值显示 0 并注明"工时来源"</td></tr>
+      <tr><td>分件库存</td><td><code>stock_balance</code> + 安全库存</td><td>与 MRP 同结存口径，用于分件缺口判断</td></tr>
+      <tr><td>包装子件</td><td><code>MBB_MRL_GROUP.code=ZP</code> + BOM</td><td>ZP 组装配件显示 BOM 直接子件；否则显示物料本身</td></tr>
+      <tr><td>出勤与班组</td><td>出勤日历方案、班组、日期段</td><td>决定计划开工/完工落在哪个工作时段，休息日不排产</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.3 参数设置（包装计划页参数卡，无需后台密码）</h3>
+  <table>
+    <thead><tr><th>参数</th><th>作用</th><th>生效方式</th></tr></thead>
+    <tbody>
+      <tr><td>总出勤日历（全厂默认）</td><td>每周出勤几天（6=单休 / 5=双休 / 7=无休）、放假日、补班日</td><td>点【保存并重算】</td></tr>
+      <tr><td>分组产能卡（国内 / 海外 / 涂装）</td><td>各线出勤小时、单班/双班、标准配员、上班时间、关联班组、停用</td><td>改完只影响该条线，点【保存并重算】</td></tr>
+      <tr><td>包装计划不计算预示订单</td><td>默认勾选 = 只算正式订单</td><td>取消勾选后点【保存并重算】</td></tr>
+      <tr><td>包装完工提前期</td><td>默认 2 天，决定最迟完工日（与 MRP 通用参数同一个）</td><td>点【保存并重算】；若要看 MRP 变化需重新生成 MRP</td></tr>
+      <tr><td>出勤方案 / 班组关联</td><td>按班次与休息段排产；班组可单独配出勤</td><td>保存后重跑包装计划生效</td></tr>
+    </tbody>
+  </table>
+  <div class="legend"><span><i style="background:#fff7e6"></i>淡黄底 = 预示订单 / 有预警</span><span><i style="background:#ffe9e9"></i>红底 = 超期或晚于最迟开工</span><span><i style="background:#fff1e0"></i>橙标 = 分件缺口 / 计划延后 / 让位调整</span></div>
+  <div class="note amber"><b>改规则怎么生效</b>：包装计划页参数卡点【保存并重算】只影响当前批次；要改 PK.params 里的公式或通用参数，由管理员在【后台配置 → 工艺排产参数】保存，再在包装计划页点【按当前参数重新生成】，不需要重跑 MRP / APS。</div>
+</section>
+
+<section id="compare">
+  <h2 class="core"><span class="num">6</span>MRP 与包装计划对照 <span class="pill">重点</span></h2>
+  <table>
+    <thead><tr><th>维度</th><th>MRP</th><th>包装计划</th></tr></thead>
+    <tbody>
+      <tr><td>回答的问题</td><td>缺什么料、最迟什么时候完工、什么时候开工</td><td>哪些订单要包、哪天包、人力够不够、会不会超期</td></tr>
+      <tr><td>计算入口</td><td>Sheet 1 批次行【生成 MRP】</td><td>Sheet 1 批次行【包装计划】或页签</td></tr>
+      <tr><td>数量口径</td><td>顶层毛需求 = 订单未完数量（订单原始数量 − 已完工数量，IQUANTITY − COMPLETE_QTY）；净需求 = 毛需求 − 可用库存，逐层展开 BOM。<b>已发数量(FHNUM)只是物流出库记录，不参与 MRP 扣减</b>（阶段101）</td><td>待包装 = 订单数量 − 已完工数量；默认不算预示</td></tr>
+      <tr><td>提前期来源</td><td>顶层交期−提前期 / 数量×节拍；子件 <code>UDA1N÷86400</code></td><td>最迟完工 = 取货日 − 包装完工提前期；启动按包装出勤与节拍倒推</td></tr>
+      <tr><td>库存口径</td><td><code>stock_balance</code> 结存，按交期先后统一占用</td><td>同一结存口径判断分件缺口，但不替 MRP 扣库</td></tr>
+      <tr><td>产能约束</td><td>顶层开工按节拍折算天数；不按班组人力排</td><td>三条包装线独立人力池 + 出勤日历，按配员/工时排</td></tr>
+      <tr><td>数据来源</td><td>BOM / 物料 / 结存 / 路线 / 日历（快照）</td><td>需求批次 / 货流 BZFS / 包装工时表 / 结存 / 出勤（快照）</td></tr>
+      <tr><td>互相影响</td><td colspan="2"><b>互不影响。</b>阶段94 起包装工时、内部物流转移、包装生产天数全部退出 MRP；包装参数只在包装计划内生效。</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="tools">
+  <h2><span class="num">7</span>负荷分析 / 缺件提醒 / 出勤浏览</h2>
+  <h3>负荷分析</h3>
+  <p>任意步骤切到【负荷分析】页签，可选来源：自动（优先 APS）/ APS / MRP / 包装计划；按包装方式 / 工艺 / 计划分类分组，粒度选日 / 周 / 月。只汇总已算结果，<b>不会重算</b>。重算任一计划后负荷分析自动失效，下次进入即取最新批次。</p>
+  <p class="small">负荷率 = 期间占用人·时 ÷（出勤小时 × 班次数 × 标准配员 × 期间出勤日数）；线边出货与未匹配货流不占班组，负荷率显示"—"。周/月分母按出勤日数，所以周平均可能低于日峰值。</p>
+  <h3>缺件提醒</h3>
+  <p>默认取最近 MRP 批次中<b>需求交期在未来 7 天</b>的成品，沿 BOM 下探找库存不足的子件；可改天数、勾选是否包含预示订单后点【重新获取】。缺件行红底，可展开看需生产零件、按车间筛选、导出 CSV。子件交期可能早于今天，表示更紧急，不是数据错误。</p>
+  <h3>出勤设置（计划员只读浏览）</h3>
+  <p>页头【出勤设置】免密进入，或访问 <code>/calendar?view=1</code> 浏览模式：总日历 / 班次 / 车间 / 工作中心只读，<b>异常日历可登记</b>（模具维修、工位异常），保存后重跑 APS 生效。计划员只需会看：车间归属、单双班、节假日，用来理解计划为什么落在某天。</p>
+</section>
+
+<section id="faq">
+  <h2><span class="num">8</span>常见问题</h2>
+  <details><summary>提取订单后明细为空？</summary><div>检查日期口径（取货 / 到货）与范围是否有订单；预示备注不参与运算的行会自动排除。</div></details>
+  <details><summary>重新同步后批次不见了？</summary><div>同步会清空需求批次，重新【提取订单】即可；MRP / APS 结果与配置保留。</div></details>
+  <details><summary>改了参数结果没变？</summary><div>参数在生成计划时冻结，必须重新生成对应批次；历史批次保持生成当时的口径。</div></details>
+  <details><summary>「异常零件」标签是什么？</summary><div>非 01/04 开头且没有工艺路线的零件，属数据异常，需 MES 侧补路线；「未分类」是有路线但区域未归类，属正常。</div></details>
+  <details><summary>为什么包装区不在涂装分类？</summary><div>按业务口径，海外/国内包装区单独归「包装装配」，涂装仅保留涂装线。</div></details>
+  <details><summary>委外任务没节拍为什么不报异常？</summary><div>委外以区域为准，MRP 已算计划；APS 只按工作中心出勤日历落开工时间，不算节拍负荷、不占内部产能。</div></details>
+  <details><summary>表格里的淡黄行是什么意思？</summary><div>预示订单（so_type=2）；正式订单白底。需求明细、MRP 明细、APS 任务、包装计划、甘特标签统一标识。</div></details>
+  <details><summary>MRP 明细里的「最迟完工时刻」是订单交期吗？</summary><div>不是。它是本行按倒推规则算出的最迟完工时刻；订单上的取货日/到货日是另一列。</div></details>
+  <details><summary>分件不足时怎么安排？</summary><div>缺口&gt;0 的任务排在后面并显示【分件缺口】【计划延后】；在最迟启动前催料入库，系统不会伪造提前开工。</div></details>
+  <details><summary>今天出货今天才包装，会排到昨天吗？</summary><div>不会。先正排找超期，再按规则让位调整；装不下就明确标超期并提示加急，不会偷偷排到过去日期。</div></details>
+</section>
+
+<section id="roadmap">
+  <h2 class="core"><span class="num">9</span>规划中功能：计划规划（安全库存 + 经济批量） <span class="pill">未实现 · 口径待评审</span></h2>
+  <div class="note warn"><b>状态说明</b>：本节是<b>规划介绍</b>，功能尚未开发，不作为当前可操作内容。下列口径为待评审草案，最终公式与参数以评审通过后更新的资料为准。</div>
+
+  <h3>9.1 要解决的问题</h3>
+  <p>当前"最小值"与"批量"靠人工在 MES 物料主数据里维护，缺少统一算法与复核依据。规划中的"计划规划"功能要基于历史订单 / 预示与实际工艺能力，自动给出两个建议值：</p>
+  <div class="cards">
+    <div class="card2"><div class="t">最小值 = 安全库存</div>
+      <p>为每个物料算出"至少应备多少"，作为 MRP 扣库时的下限保护，避免预测波动或交期延迟导致断料。</p></div>
+    <div class="card2 purple"><div class="t">批量 = 经济生产批量</div>
+      <p>依据订单需求与工艺能力，算出"一次生产多少最划算"，在换型损失、产能占用与库存积压之间取平衡。</p></div>
+  </div>
+
+  <h3>9.2 数据来源（历史 + 当前两路并用）</h3>
+  <table>
+    <thead><tr><th>数据</th><th>来源</th><th>在规划中的用途</th></tr></thead>
+    <tbody>
+      <tr><td>历史正式订单</td><td>MES 只读 <code>SO_MRP</code> 历史区间</td><td>统计历史日均/周均需求与波动，给安全库存基准</td></tr>
+      <tr><td>历史预示订单</td><td>MES 只读 <code>SO_PRESOMAIN</code> 历史区间</td><td>补充未来需求波动样本；备注 <code>CMEMO</code> 非空仍不参与</td></tr>
+      <tr><td>当前需求批次</td><td>本系统已提取的批次（订单 + 预示）</td><td>给本次建议值：按当前已知需求与交期聚合批量</td></tr>
+      <tr><td>提前期</td><td>物料 <code>UDA1N</code>（秒）/ <code>UDA1</code>（天）</td><td>安全库存覆盖的提前期长度；自制件与外购件分别处理</td></tr>
+      <tr><td>工艺节拍</td><td><code>route_op.CYCLE_TIME</code>、默认路线</td><td>算日产能与单批生产时长，约束经济批量上限</td></tr>
+      <tr><td>结存与安全库存现值</td><td><code>stock_balance</code>、物料 <code>safe_qty</code></td><td>对照现状、避免建议值与现有配置冲突；不直接改 MES</td></tr>
+      <tr><td>BOM / 工作中心</td><td><code>MBB_PRODU_BOM</code>、工作中心与出勤日历</td><td>子件需求换算、产线可用天数约束</td></tr>
+    </tbody>
+  </table>
+  <p class="small">两路数据的关系：<b>历史统计给基准值</b>（长期应当备多少、批量通常多大），<b>当前批次给本次建议值</b>（这一期实际需求下应备多少、下多少单）。历史取数仍走 MES 只读快照，不改正式服。</p>
+
+  <h3>9.3 计算思路（草案，待评审）</h3>
+  <div class="formula">
+<span class="c"># 安全库存（最小值）候选口径</span>
+基准 = 历史日均需求波动 × 覆盖提前期 × 服务水平系数
+覆盖提前期：外购件取 <span class="k">UDA1</span>（天），自制件取 <span class="k">UDA1N÷86400</span> + 工艺等待
+另有"当前批次修正"：若近期需求明显放大，在基准上追加当前批次差额
+
+<span class="c"># 经济批量候选口径</span>
+按订单聚合：同物料、相近交期的需求合并成一个生产批
+按工艺约束：批量 × 单件节拍 ≤ 日产能 × 经济生产天数（可在日历内完成）
+按成本平衡：在换型次数（批量大则少）与库存占用（批量大则高）之间取平衡点
+  </div>
+  <ul>
+    <li><b>先出建议、后生效</b>：规划功能只生成"建议表"，展示物料、现安全库存、建议安全库存、建议批量、依据说明（用了多少历史样本、当前批次哪些订单）。</li>
+    <li><b>人工审核</b>：计划员/管理员确认后才写入本系统参数；涉及 MES 主数据的更改需走 MES 正规流程，本系统<b>不自动回写 MES</b>。</li>
+    <li><b>可追溯</b>：每次建议保留时间戳、历史区间、当前批次号与采用的公式参数，便于复核。</li>
+  </ul>
+
+  <h3>9.4 与现有模块的关系</h3>
+  <table>
+    <thead><tr><th>模块</th><th>规划功能的影响（预期）</th></tr></thead>
+    <tbody>
+      <tr><td>MRP</td><td>安全库存建议值经确认后可作为扣库下限；经济批量可能用于"净需求按批量取整"。<b>当前 MRP 仍是逐行不合并、净需求原样</b>，改动须评审后另行发版。</td></tr>
+      <tr><td>包装计划</td><td>不直接影响；包装批量仍由订单待包装量与包装工时/配员决定。</td></tr>
+      <tr><td>APS</td><td>经济批量会改变任务数量与开工分布；需结合出勤日历与工位产能验证，当前 APS 结果仍在检讨。</td></tr>
+      <tr><td>自动派单</td><td>同属规划中的后续能力，尚未实现。</td></tr>
+    </tbody>
+  </table>
+  <div class="note amber"><b>红线</b>：规划功能未上线前，不要按本节草案手工推算并覆盖 MES 安全库存；现有 <code>UDA1N</code>/<code>UDA1</code>/<code>safe_qty</code> 仍以 MES 维护值为准。历史批次不会因未来功能上线而改变口径。</div>
+</section>
+
+<section id="practice">
+  <h2><span class="num">10</span>上机练习（建议 30 分钟）</h2>
+  <ol class="steps">
+    <li>在 Sheet 1 选最近一个月的取货日期范围，点【提取订单】，记录批次号与需求行数。</li>
+    <li>在批次行点【生成 MRP】，进 Sheet 2 点【看明细】，切到【采购计划】与【异常零件】，各用【导出 CSV】导出一次。</li>
+    <li>点【BOM 视图】，找一个 L0 成品展开两层，指出它的 U8 库存、MES 结存、可用库存分别是哪一列。</li>
+    <li>回到 Sheet 1 批次行点【包装计划】，找出一条【晚于最迟】或红底超期行，说明它为什么超期、该找谁催料或加人。</li>
+    <li>在 Sheet 2 先选【出勤方案 1】再点【生成 APS】，进 Sheet 3 看【甘特图】，用搜索定位某个工位，导出一次 CSV。</li>
+    <li>切到【缺件提醒】，把天数改成 14 天点【重新获取】，说出一个缺件子件及其最早需求日。</li>
+  </ol>
+</section>
+
+<section id="redline">
+  <h2><span class="num">11</span>红线与求助</h2>
+  <div class="note warn"><b>五条红线</b>
+    <ol style="margin-bottom:0">
+      <li>不要直接改 MES 数据；本系统全程只读，改数据请走 MES 正规流程。</li>
+      <li>不要随意点【重新同步 MES 快照】——需求批次会被清空，须重新提取订单。</li>
+      <li>不要把包装计划参数（物流转移、包装工时、配员）当成 MRP 提前期，两者互不介入。</li>
+      <li>不要用 <code>UDA3</code> / <code>UDA1</code> 解释子件倒推：逐层提前期只看 <code>UDA1N÷86400</code>。</li>
+      <li>参数改动必须重新生成对应计划才生效；历史批次只反映生成当时的口径。</li>
+    </ol>
+  </div>
+  <p><b>遇到问题怎么求助</b>：先看页头版本标签是否为 v0.3.1；快照来源是否与当前 MES 地址一致；再看【异常清单】与状态栏提示。带上线上的<b>版本号、批次号、截图、状态栏文字</b>反馈给管理员，便于快速定位。</p>
+  <footer>自动排产 MRP + APS · 计划员培训手册 · v0.3.1 / 阶段96 · 2026-11-27</footer>
+</section>
+
+</main>
+</div>
+<div class="printbar"><button onclick="window.print()">打印 / 导出 PDF</button><button onclick="window.scrollTo({top:0,behavior:'smooth'})">回到顶部</button></div>
+</body>
+</html>

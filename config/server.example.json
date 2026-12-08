@@ -1,0 +1,13 @@
+{
+  "_说明": "服务器连接模板：另存为 config/server.json 后按现场实际填写。公开仓库禁止提交填好的 server.json。",
+  "MES_HOST": "<Oracle 主机 IP>",
+  "MES_PORT": "1521",
+  "MES_SERVICE": "ORCL",
+  "MES_USER": "<只读账号>",
+  "MES_PASS": "<只读账号密码>",
+  "MES_JDK": "C:/Program Files/Java/jdk1.8.0_181/bin/java.exe",
+  "MES_OJDBC": "C:/MES/ojdbc6-11.2.0.3.jar",
+  "API_HOST": "0.0.0.0",
+  "API_PORT": "9100",
+  "CALENDAR_NO_AUTH": "1"
+}

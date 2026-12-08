@@ -1,0 +1,9 @@
+{
+  "enabled": true,
+  "time": "02:00",
+  "start": "2026-01-01",
+  "end": "2027-03-02",
+  "clear_demand_batches": false,
+  "catch_up": true,
+  "note": "每日自动 MES 快照同步；start/end 留空=沿用上次同步的 demand_range；已显式设为 2026-01-01~2027-03-02 覆盖当前计划期；clear_demand_batches=false=自动同步不清空已提取订单/MRP/APS"
+}

@@ -1,0 +1,57 @@
+{
+  "note": "MRP 结果分类规则（可在页面【后台配置→MRP分类配置】编辑，无需改源码/改文件）。支持条件：code_prefixes(编码前缀)/area_keywords(区域关键字)/work_center_keywords(工作中心关键字)/item_types(物料类型)/no_route(无工艺路线)，同一规则内多条件为「或」，规则从上到下命中即归类。采购=01/04 前缀；包装区独立不并入涂装；下料=工作中心含「下料」；非01/04 且无路线=异常零件；其余=未分类。",
+  "all_label": "拆分列表",
+  "rules": [
+    {
+      "key": "CG",
+      "label": "采购计划",
+      "code_prefixes": ["01", "04"],
+      "item_types": [],
+      "area_keywords": []
+    },
+    {
+      "key": "WW",
+      "label": "委外计划",
+      "item_types": [],
+      "area_keywords": ["委外", "外委", "代加工"]
+    },
+    {
+      "key": "CY",
+      "label": "冲压计划",
+      "item_types": [],
+      "area_keywords": ["冲压"]
+    },
+    {
+      "key": "HJ",
+      "label": "焊装计划",
+      "item_types": [],
+      "area_keywords": ["焊接", "焊装"]
+    },
+    {
+      "key": "TZ",
+      "label": "涂装计划",
+      "item_types": [],
+      "area_keywords": ["涂装"]
+    },
+    {
+      "key": "PK",
+      "label": "包装装配",
+      "item_types": [],
+      "area_keywords": ["包装", "装配"]
+    },
+    {
+      "key": "XL",
+      "label": "下料",
+      "work_center_keywords": ["下料"],
+      "note": "工作中心名含「下料」（如下料剪切），从容器制作科中单独分出"
+    },
+    {
+      "key": "ERR",
+      "label": "异常零件",
+      "no_route": true,
+      "note": "非01/04 开头且无工艺路线 = 异常零件（如 02/03 开头的漏配路线件）"
+    }
+  ],
+  "fallback_key": "ALL",
+  "fallback_label": "未分类"
+}

@@ -1,0 +1,30 @@
+# ===== 敏感配置：公开仓库严禁提交 =====
+config/server.json
+config/admin.json
+config/attendance.json
+config/server.win2012.json.example
+
+# ===== 运行时数据 / 日志 / 快照 =====
+data/*
+!data/.gitkeep
+*.log
+*.db
+*.db-shm
+*.db-wal
+
+# ===== 部署产物（体积大、可由源码重建） =====
+deploy/*.zip
+deploy/自动排产-Win2012部署包/
+deploy/升级包-v*/
+deploy/一键修复Oracle路径/
+deploy/补充wheel/
+
+# ===== Python 缓存 =====
+__pycache__/
+*.py[cod]
+
+# ===== 备份与临时文件 =====
+*.bak
+*.bak-*
+*.tmp
+.tmp_*

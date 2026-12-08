@@ -1,0 +1,857 @@
+{
+ "version": 1,
+ "updated_at": "2026-11-24",
+ "note": "所有 MES 取数字段均可在此修改。fields 中每个键是本地库固定别名（不能改），field 是 MES 真实字段名（可下拉选），transform 是取值转换，expr 是高级自定义表达式（填了则覆盖 field/transform），const 是常量。where 支持 {start}/{end} 占位符。改完点【保存并同步】生效。",
+ "transforms": {
+  "": "原值",
+  "NVL0": "NVL(字段,0) 空值补 0",
+  "NVLBLANK": "NVL(字段,'') 空值补空串",
+  "DATE": "TO_CHAR(字段,'YYYY-MM-DD') 日期转文本",
+  "TRIM": "TRIM(字段) 去空格",
+  "UPPER": "UPPER(字段) 转大写"
+ },
+ "tables": {
+  "demand": {
+   "label": "需求订单",
+   "source_table": "S0_MRP_SODETAILS S",
+   "where": "DGETDATE>={start} AND DGETDATE<={end}",
+   "limit": 60000,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "mid": {
+     "label": "主表ID",
+     "field": "MID",
+     "transform": "",
+     "expr": ""
+    },
+    "batch": {
+     "label": "批次",
+     "field": "CCODE",
+     "transform": "",
+     "expr": ""
+    },
+    "so_code": {
+     "label": "销售订单号",
+     "field": "IFXNUMBER",
+     "transform": "",
+     "expr": ""
+    },
+    "row_no": {
+     "label": "行号",
+     "field": "IROWNO",
+     "transform": "",
+     "expr": ""
+    },
+    "inv_code": {
+     "label": "物料编码",
+     "field": "CINVCODE",
+     "transform": "",
+     "expr": ""
+    },
+    "qty": {
+     "label": "订单数量",
+     "field": "IQUANTITY",
+     "transform": "",
+     "expr": ""
+    },
+    "shipped": {
+     "label": "已发数量(FHNUM)",
+     "field": "FHNUM",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "due_date": {
+     "label": "到货日期(到达客户)",
+     "field": "DARRIVEDATE",
+     "transform": "DATE",
+     "expr": ""
+    },
+    "so_type": {
+     "label": "订单类型",
+     "field": "SOTYPE",
+     "transform": "",
+     "expr": ""
+    },
+    "extract_date": {
+     "label": "取货日期(发货出厂)",
+     "field": "DGETDATE",
+     "transform": "DATE",
+     "expr": ""
+    },
+    "trans_days": {
+     "label": "发货+入库提前期(TQQ_A+TQQ_B)",
+     "field": "",
+     "transform": "",
+     "expr": "(NVL((SELECT NVL(B.ISENDDELDAY,0) FROM HP_DESTINATION B WHERE B.CADDNAME=S.SXDNAME AND ROWNUM=1),0)+NVL((SELECT NVL(B.IINDELDAY,0) FROM HP_DESTINATION B WHERE B.CADDNAME=S.SXDNAME AND ROWNUM=1),0))"
+    }
+   }
+  },
+  "bom": {
+   "label": "BOM 结构",
+   "source_table": "MBB_PRODU_BOM",
+   "where": "IS_ENABLE=0 AND IS_PUBLISH=1 AND IS_DELETE=0 AND IS_DEFAULT=1",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "parent": {
+     "label": "父项物料",
+     "field": "MITM",
+     "transform": "",
+     "expr": ""
+    },
+    "child": {
+     "label": "子项物料",
+     "field": "SITM",
+     "transform": "",
+     "expr": ""
+    },
+    "qty": {
+     "label": "单位用量",
+     "field": "QANA",
+     "transform": "",
+     "expr": ""
+    }
+   }
+  },
+  "material": {
+   "label": "物料主数据",
+   "source_table": "MBB_BD_MRL",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "code": {
+     "label": "物料编码",
+     "field": "CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "name": {
+     "label": "物料名称",
+     "field": "NAME",
+     "transform": "",
+     "expr": ""
+    },
+    "lead_days": {
+     "label": "采购提前期",
+     "field": "UDA1",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "safe_qty": {
+     "label": "安全库存",
+     "field": "SAFE_NUM",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "wc_gid": {
+     "label": "工作中心GID",
+     "field": "WORK_CENTER_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    },
+    "sub_lead_days": {
+     "label": "采购提前期天(UDA1/外购件)",
+     "field": "UDA1",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "sub_lead_seconds": {
+     "label": "生产提前期秒(UDA1N/逐层减)",
+     "field": "UDA1N",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "stock_view": {
+   "label": "库存（视图口径）",
+   "source_table": "UWM_BD_STOCK_VIEW",
+   "where": "",
+   "limit": 0,
+   "group_by": "MRL_GID",
+   "fields": {
+    "mrl_gid": {
+     "label": "物料GID",
+     "field": "MRL_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "qty": {
+     "label": "库存数量",
+     "field": "QTY",
+     "transform": "",
+     "expr": "NVL(SUM(QTY),0)"
+    }
+   }
+  },
+  "stock_balance": {
+   "label": "库存结存（扎帐口径，MRP扣库基准）",
+   "source_table": "UWM_STOCK_PERIOD",
+   "custom_sql": "SELECT m.GID mrl_gid, SUM(t.JC) qty\nFROM (\n  SELECT t.WC 仓库编码, t.MRL 物料编码, SUM(t.QC)+SUM(t.RK)-SUM(t.CK) JC\n  FROM (\n    SELECT s.WORK_CENTER_GID WC, s.MRL_GID MRL, s.MONTH_END_QTY QC, 0 RK, 0 CK\n    FROM UWM_STOCK_PERIOD s\n    WHERE s.YEAR=(SELECT x.YEAR FROM (SELECT MAX(MODIFY_DATE) sj FROM UWM_PERIOD_INFO WHERE STATE=1) a JOIN UWM_PERIOD_INFO x ON a.sj=x.MODIFY_DATE)\n      AND s.MONTH=(SELECT x.MONTH FROM (SELECT MAX(MODIFY_DATE) sj FROM UWM_PERIOD_INFO WHERE STATE=1) a JOIN UWM_PERIOD_INFO x ON a.sj=x.MODIFY_DATE)\n      AND s.WORK_CENTER_GID IN (SELECT GID FROM PMBF_WORK_CENTER WHERE UDA1='1' AND IS_ACTIVE=0 AND IS_DELETE=0)\n    UNION ALL\n    SELECT /*+ LEADING(a b) USE_NL(b) INDEX(b IX_UWM_IN_BILL_D_1) INDEX(a I_UWM_IN_BILL_1) */\n           a.WORK_CENTER_GID, b.MRL_GID, 0, SUM(b.QTY), 0\n    FROM UWM_IN_BILL a JOIN UWM_IN_BILL_DETAIL b\n      ON b.IN_BILL_GID=a.GID AND b.IS_ACTIVE=0 AND b.IS_DELETE=0 AND b.LOT_CODE='1'\n    WHERE a.IS_ACTIVE=0 AND a.IS_DELETE=0 AND a.STATE IN (0,8)\n      AND a.BILL_DATE >= (SELECT TO_DATE(x.YEAR||'-'||x.MONTH||'-'||x.PERIOD_DATE,'YYYY-MM-DD')+1 FROM (SELECT MAX(MODIFY_DATE) sj FROM UWM_PERIOD_INFO WHERE STATE=1) a2 JOIN UWM_PERIOD_INFO x ON a2.sj=x.MODIFY_DATE)\n      AND a.WORK_CENTER_GID IN (SELECT GID FROM PMBF_WORK_CENTER WHERE UDA1='1' AND IS_ACTIVE=0 AND IS_DELETE=0)\n    GROUP BY a.WORK_CENTER_GID, b.MRL_GID\n    UNION ALL\n    SELECT /*+ LEADING(a b) USE_NL(b) INDEX(b IX_UWM_OUT_BILL_D_1) INDEX(a I_UWM_OUT_BILL_1) */\n           a.WORK_CENTER_GID, b.MRL_GID, 0, 0, SUM(b.QTY)\n    FROM UWM_OUT_BILL a JOIN UWM_OUT_BILL_DETAIL b\n      ON b.OUT_BILL_GID=a.GID AND b.IS_ACTIVE=0 AND b.IS_DELETE=0 AND b.LOT_CODE='1'\n    WHERE a.IS_ACTIVE=0 AND a.IS_DELETE=0 AND a.STATE IN (0,8)\n      AND a.BILL_DATE >= (SELECT TO_DATE(x.YEAR||'-'||x.MONTH||'-'||x.PERIOD_DATE,'YYYY-MM-DD')+1 FROM (SELECT MAX(MODIFY_DATE) sj FROM UWM_PERIOD_INFO WHERE STATE=1) a2 JOIN UWM_PERIOD_INFO x ON a2.sj=x.MODIFY_DATE)\n      AND a.WORK_CENTER_GID IN (SELECT GID FROM PMBF_WORK_CENTER WHERE UDA1='1' AND IS_ACTIVE=0 AND IS_DELETE=0)\n    GROUP BY a.WORK_CENTER_GID, b.MRL_GID\n  ) t GROUP BY t.WC, t.MRL\n) t JOIN MBB_BD_MRL m ON m.GID=t.物料编码 AND m.IS_ACTIVE=0 AND m.IS_DELETE=0\nGROUP BY m.GID",
+   "note": "阶段81：取最近扎帐期期末+扎帐日之后出入库（结存版.sql），仓库限 UDA1='1'、单据 STATE IN(0,8)、LOT_CODE='1'。含 hint 注释故走 custom_sql；改口径改此 SQL 后重新同步即可。",
+   "where": "",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "mrl_gid": {
+     "label": "物料GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "qty": {
+     "label": "结存数量",
+     "field": "JC",
+     "transform": "",
+     "expr": ""
+    }
+   }
+  },
+  "stock_uwm": {
+   "label": "库存（UWM_STOCK 对照）",
+   "source_table": "UWM_STOCK",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "MRL_CODE",
+   "fields": {
+    "mrl_code": {
+     "label": "物料编码",
+     "field": "MRL_CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "qty": {
+     "label": "库存数量",
+     "field": "QTY",
+     "transform": "",
+     "expr": "NVL(SUM(QTY),0)"
+    }
+   }
+  },
+  "route_product": {
+   "label": "产品工艺路线",
+   "source_table": "MBF_ROUTE_PRODUCT",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "material_gid": {
+     "label": "物料GID",
+     "field": "MATERIAL_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "route_gid": {
+     "label": "路线GID",
+     "field": "ROUTE_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "is_default": {
+     "label": "默认路线",
+     "field": "IS_DEFAULT",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "route_line": {
+   "label": "路线主线",
+   "source_table": "MBF_ROUTE_LINE",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "code": {
+     "label": "路线编码",
+     "field": "CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "name": {
+     "label": "路线名称",
+     "field": "NAME",
+     "transform": "",
+     "expr": ""
+    },
+    "wc_gid": {
+     "label": "工作中心GID",
+     "field": "WORK_CENTER_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    },
+    "lead_time": {
+     "label": "提前期",
+     "field": "LEAD_TIME",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "cycle_time": {
+     "label": "节拍",
+     "field": "CYCLE_TIME",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "route_op": {
+   "label": "工序",
+   "source_table": "MBF_ROUTE_OPERATION",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "route_gid": {
+     "label": "路线GID",
+     "field": "ROUTE_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "op_seq": {
+     "label": "工序序号",
+     "field": "OP_SEQ",
+     "transform": "",
+     "expr": ""
+    },
+    "op_code": {
+     "label": "工序编码",
+     "field": "OP_CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "op_name": {
+     "label": "工序名称",
+     "field": "OP_NAME",
+     "transform": "",
+     "expr": ""
+    },
+    "cycle_time": {
+     "label": "节拍(秒)",
+     "field": "CYCLE_TIME",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "prepare_time": {
+     "label": "准备时间",
+     "field": "PREPARE_TIME",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "equip_op": {
+   "label": "工序设备产能（核心口径）",
+   "source_table": "HP_EQUIP_CINV",
+   "where": "",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "op_gid": {
+     "label": "工序GID",
+     "field": "CINVGID",
+     "transform": "",
+     "expr": ""
+    },
+    "equip_gid": {
+     "label": "设备GID",
+     "field": "EQIUPGID",
+     "transform": "",
+     "expr": ""
+    },
+    "sph": {
+     "label": "小时产量SPH",
+     "field": "SPH",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "beat": {
+     "label": "节拍",
+     "field": "BEAT",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "people": {
+     "label": "人数",
+     "field": "MANYPEOPLE",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "equipment": {
+   "label": "设备主数据",
+   "source_table": "MBF_EQUIPMENT",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "code": {
+     "label": "设备编码",
+     "field": "CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "name": {
+     "label": "设备名称",
+     "field": "NAME",
+     "transform": "",
+     "expr": ""
+    },
+    "sph": {
+     "label": "小时产量",
+     "field": "",
+     "transform": "",
+     "expr": "",
+     "const": 0
+    },
+    "people": {
+     "label": "人数",
+     "field": "",
+     "transform": "",
+     "expr": "",
+     "const": 0
+    },
+    "beat": {
+     "label": "节拍",
+     "field": "",
+     "transform": "",
+     "expr": "",
+     "const": 0
+    }
+   }
+  },
+  "op_cell": {
+   "label": "工序-工作单元（APS排程资源）",
+   "source_table": "MBF_OP_ERESOURCE",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "op_gid": {
+     "label": "工序GID",
+     "field": "OP_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "work_cell_gid": {
+     "label": "工作单元GID",
+     "field": "WORK_CELL_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    },
+    "work_center_gid": {
+     "label": "工作中心GID",
+     "field": "WORK_CENTER_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    }
+   }
+  },
+  "work_cell": {
+   "label": "工作单元",
+   "source_table": "PMBF_WORK_CELL",
+   "where": "",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "code": {
+     "label": "编码",
+     "field": "CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "name": {
+     "label": "名称",
+     "field": "NAME",
+     "transform": "",
+     "expr": ""
+    },
+    "work_center_gid": {
+     "label": "工作中心GID",
+     "field": "WORK_CENTER_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    }
+   }
+  },
+  "work_center": {
+   "label": "工作中心",
+   "source_table": "PMBF_WORK_CENTER",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "code": {
+     "label": "编码",
+     "field": "CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "name": {
+     "label": "名称",
+     "field": "NAME",
+     "transform": "",
+     "expr": ""
+    },
+    "calendar_gid": {
+     "label": "日历GID",
+     "field": "CALENDAR_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    },
+    "lead_time": {
+     "label": "提前期",
+     "field": "LEAD_TIME",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "location_gid": {
+     "label": "区域GID",
+     "field": "LOCATION_GID",
+     "transform": "NVLBLANK",
+     "expr": ""
+    },
+    "is_outsourcing": {
+     "label": "外委标识",
+     "field": "IS_OUTSOURCING",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "class_flag": {
+     "label": "分类标识(0生产/1仓库/2线边/3生产存储/9库位)",
+     "field": "CLASS_FLAG",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "location": {
+   "label": "区域",
+   "source_table": "PMBF_LOCATION",
+   "where": "IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "gid": {
+     "label": "主键GID",
+     "field": "GID",
+     "transform": "",
+     "expr": ""
+    },
+    "pid": {
+     "label": "父区域GID",
+     "field": "PID",
+     "transform": "",
+     "expr": ""
+    },
+    "code": {
+     "label": "区域编码",
+     "field": "CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "name": {
+     "label": "区域名称",
+     "field": "NAME",
+     "transform": "",
+     "expr": ""
+    }
+   }
+  },
+  "calendar": {
+   "label": "工作日历",
+   "source_table": "MBF_CALENDAR_DETAIL",
+   "where": "CALENDAR_DATE>={start} AND CALENDAR_DATE<=DATE '2026-12-31'",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "cal_date": {
+     "label": "日历日期",
+     "field": "CALENDAR_DATE",
+     "transform": "",
+     "expr": "TO_CHAR(CALENDAR_DATE,'YYYY-MM-DD')"
+    },
+    "status": {
+     "label": "状态",
+     "field": "CALENDAR_STATUS",
+     "transform": "",
+     "expr": ""
+    }
+   }
+  },
+  "mold": {
+   "label": "模具关系",
+   "source_table": "HP_MJDZB",
+   "where": "",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "inv_gid": {
+     "label": "物料GID",
+     "field": "INVGID",
+     "transform": "",
+     "expr": ""
+    },
+    "mold_gid": {
+     "label": "模具GID",
+     "field": "MJGID",
+     "transform": "",
+     "expr": ""
+    },
+    "mold_code": {
+     "label": "模具编号(URM_RS_BASE.CODE)",
+     "field": "",
+     "transform": "",
+     "expr": "NVL((SELECT r.CODE FROM URM_RS_BASE r WHERE r.GID=MJGID),'')"
+    },
+    "mold_name": {
+     "label": "模具名称(URM_RS_BASE.NAME)",
+     "field": "",
+     "transform": "",
+     "expr": "NVL((SELECT r.NAME FROM URM_RS_BASE r WHERE r.GID=MJGID),'')"
+    },
+    "ratio": {
+     "label": "系数",
+     "field": "MJXS",
+     "transform": "NVL0",
+     "expr": ""
+    }
+   }
+  },
+  "line_report": {
+   "label": "工艺视图（冲次/焊点/配员）",
+   "source_table": "LINE_REPORT_VIEW",
+   "where": "",
+   "limit": 0,
+   "group_by": "MRLCODE,OP_CODE,CCXS,WELDPOINT,MANYPEOPLE",
+   "fields": {
+    "mrl_code": {
+     "label": "物料编码",
+     "field": "MRLCODE",
+     "transform": "",
+     "expr": ""
+    },
+    "op_code": {
+     "label": "工序编码",
+     "field": "OP_CODE",
+     "transform": "",
+     "expr": ""
+    },
+    "ccxs": {
+     "label": "冲次(冲次系数)",
+     "field": "CCXS",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "weldpoint": {
+     "label": "焊点数量",
+     "field": "WELDPOINT",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "manning": {
+     "label": "配员",
+     "field": "MANYPEOPLE",
+     "transform": "",
+     "expr": ""
+    }
+   }
+  },
+  "goodsflow": {
+   "label": "货流方式（客户+仕向地+物料 → BZFS）",
+   "source_table": "HP_GOODSFLOW G",
+   "where": "",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "inv_code": {
+     "label": "物料编码",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT B.CODE FROM MBB_BD_MRL B WHERE B.GID=G.CINVGID AND B.IS_DELETE=0 AND B.IS_ACTIVE=0)"
+    },
+    "cus_code": {
+     "label": "客户编码",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT D.CODE FROM HP_DESTINATION C JOIN PMBB_CUSTOMER D ON C.CCUSTOMERCODE=D.GID WHERE C.GID=G.CDESGID AND D.IS_DELETE=0 AND D.IS_ACTIVE=0)"
+    },
+    "des_gid": {
+     "label": "仕向地GID",
+     "field": "CDESGID",
+     "transform": "",
+     "expr": ""
+    },
+    "bzfs": {
+     "label": "包装方式BZFS(0国内1海外2线边3涂装)",
+     "field": "BZFS",
+     "transform": "NVL0",
+     "expr": ""
+    },
+    "sxd_name": {
+     "label": "仕向地",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT C.CADDNAME FROM HP_DESTINATION C WHERE C.GID=G.CDESGID)"
+    }
+   }
+  },
+  "pack_work": {
+   "label": "包装基础工时（HP_BZGS：工时SPH/配员PY）",
+   "source_table": "HP_BZGS A",
+   "where": "",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "des_gid": {
+     "label": "仕向地GID",
+     "field": "DESGID",
+     "transform": "",
+     "expr": ""
+    },
+    "inv_code": {
+     "label": "物料编码",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT B.CODE FROM MBB_BD_MRL B WHERE B.GID=A.CINVGID AND B.IS_DELETE=0 AND B.IS_ACTIVE=0)"
+    },
+    "sph": {
+     "label": "工时(小时/件)",
+     "field": "",
+     "transform": "",
+     "expr": "NVL(TO_NUMBER(A.SPH),0)"
+    },
+    "py": {
+     "label": "配员",
+     "field": "",
+     "transform": "",
+     "expr": "NVL(TO_NUMBER(A.PY),0)"
+    },
+    "created_at": {
+     "label": "创建时间",
+     "field": "CREATE_DATE",
+     "transform": "DATE",
+     "expr": ""
+    },
+    "des_name": {
+     "label": "仕向地",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT D.CADDNAME FROM HP_DESTINATION D WHERE D.GID=A.DESGID)"
+    }
+   }
+  },
+  "mrl_group": {
+   "label": "物料组（含 ZP 包装装配件，用于判定包装子件）",
+   "source_table": "MBB_MRL_GROUP_REL R",
+   "where": "R.IS_DELETE=0",
+   "limit": 0,
+   "group_by": "",
+   "fields": {
+    "group_gid": {
+     "label": "物料组GID",
+     "field": "R.MRL_GROUP_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "group_code": {
+     "label": "物料组编码(如ZP)",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT G.CODE FROM MBB_MRL_GROUP G WHERE G.GID=R.MRL_GROUP_GID)"
+    },
+    "group_name": {
+     "label": "物料组名称",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT G.NAME FROM MBB_MRL_GROUP G WHERE G.GID=R.MRL_GROUP_GID)"
+    },
+    "inv_gid": {
+     "label": "物料GID",
+     "field": "R.MRL_GID",
+     "transform": "",
+     "expr": ""
+    },
+    "inv_code": {
+     "label": "物料编码",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT M.CODE FROM MBB_BD_MRL M WHERE M.GID=R.MRL_GID)"
+    },
+    "inv_name": {
+     "label": "物料名称",
+     "field": "",
+     "transform": "",
+     "expr": "(SELECT M.NAME FROM MBB_BD_MRL M WHERE M.GID=R.MRL_GID)"
+    }
+   }
+  }
+ }
+}

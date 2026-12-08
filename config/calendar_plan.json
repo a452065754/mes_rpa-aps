@@ -1,0 +1,2253 @@
+{
+  "note": "出勤方案化：4套独立方案(方案1~4)，默认方案1；每方案内可按日期段精确指定出勤日与班制。方案2/3/4初始复制方案1。",
+  "active_scheme": "方案1",
+  "schemes": {
+    "方案1": {
+      "global": {
+        "mode": "WEEKLY",
+        "workdays_per_week": 6,
+        "weekly_days": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "monthly_dates": [],
+        "holidays": [
+          "2026-11-29"
+        ],
+        "makeups": [],
+        "slots": [
+          {
+            "start": "08:00",
+            "end": "12:00"
+          },
+          {
+            "start": "13:30",
+            "end": "17:30"
+          }
+        ]
+      },
+      "shops": [
+        {
+          "name": "包装",
+          "areas": [
+            "仓储集货包装区",
+            "涂装线"
+          ],
+          "work_centers": [
+            "海外全检线",
+            "包装铆接线",
+            "国内装配线",
+            "国内全检线",
+            "涂装包装线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "包装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "NCIC线",
+              "source": "att",
+              "work_centers": [
+                "海外全检线",
+                "包装铆接线"
+              ]
+            },
+            {
+              "name": "国内线",
+              "source": "att",
+              "work_centers": [
+                "国内装配线",
+                "国内全检线"
+              ]
+            },
+            {
+              "name": "涂装包装A班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            },
+            {
+              "name": "涂装包装B班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "涂装",
+          "areas": [
+            "涂装线"
+          ],
+          "work_centers": [
+            "涂装生产线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "涂装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "涂装长白班",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            },
+            {
+              "name": "涂装油漆线",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压大线",
+          "areas": [
+            "冲压区"
+          ],
+          "work_centers": [
+            "冲压大线",
+            "大线1线",
+            "大线2线",
+            "大线3线",
+            "大线4线",
+            "开卷线",
+            "连续模线",
+            "开卷线-郑州"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "大线A班",
+              "source": "att",
+              "work_centers": [
+                "开卷线-郑州",
+                "连续模线",
+                "开卷线",
+                "大线4线",
+                "大线3线",
+                "大线2线",
+                "大线1线",
+                "冲压大线"
+              ]
+            },
+            {
+              "name": "大线B班",
+              "source": "att",
+              "work_centers": [
+                "冲压大线",
+                "大线1线",
+                "大线2线",
+                "大线3线",
+                "大线4线",
+                "开卷线",
+                "连续模线",
+                "开卷线-郑州"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压小线",
+          "areas": [
+            "中小线冲压车间"
+          ],
+          "work_centers": [
+            "中线",
+            "冲压中小线",
+            "小线-外协",
+            "小线手工线",
+            "小线自动化线",
+            "小线连续模"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "小冲A组王俊峰",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            },
+            {
+              "name": "小冲B组王艳全",
+              "source": "att",
+              "work_centers": [
+                "中线",
+                "小线-外协",
+                "小线手工线",
+                "小线自动化线",
+                "小线连续模",
+                "冲压中小线"
+              ]
+            },
+            {
+              "name": "小冲白班",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "焊装专线",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "D06焊接线",
+            "铝电池箱体专线",
+            "E131焊接线",
+            "L53H专线",
+            "J35A专线",
+            "P32R专线",
+            "P42M专线",
+            "P42QR专线",
+            "P53B专线"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "E131线",
+              "source": "manual",
+              "work_centers": [
+                "E131焊接线",
+                "铝电池箱体专线",
+                "D06焊接线"
+              ],
+              "shift_mode": "INHERIT",
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "P32R线",
+              "source": "manual",
+              "work_centers": [
+                "P32R专线"
+              ],
+              "calendar": {
+                "inherit": true,
+                "slots": [
+                  {
+                    "start": "08:00",
+                    "end": "12:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "17:00"
+                  }
+                ]
+              },
+              "shift_mode": "INHERIT",
+              "shifts": []
+            },
+            {
+              "name": "S31/P42Q线",
+              "source": "manual",
+              "work_centers": [
+                "P42QR专线",
+                "P42M专线",
+                "P53B专线",
+                "L53H专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-A组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-B组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "焊装NCIC",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "焊接手工线",
+            "NCIC自动化专线",
+            "焊接专线2",
+            "焊接专线3",
+            "焊接专线4",
+            "焊接专线5"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "焊接NCIC A组",
+              "source": "manual",
+              "work_centers": [
+                "NCIC自动化专线",
+                "焊接手工线",
+                "焊接专线2",
+                "焊接专线3",
+                "焊接专线4",
+                "焊接专线5"
+              ]
+            },
+            {
+              "name": "焊接NCIC B组",
+              "source": "manual",
+              "work_centers": [
+                "焊接专线5",
+                "焊接专线4",
+                "焊接专线3",
+                "焊接专线2",
+                "NCIC自动化专线",
+                "焊接手工线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "表面处理外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "华庆电泳外委",
+            "喷粉-泽材科技",
+            "喷粉-至精辉源",
+            "抛丸外委",
+            "昇捷外委",
+            "楚硕外委",
+            "油漆外委杰立",
+            "注塑外委",
+            "浸塑外委",
+            "飞阳外委",
+            "镀锌外委",
+            "达克罗外委",
+            "襄阳志达"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        },
+        {
+          "name": "机加工外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "众兴和外委",
+            "外委2D激光切割",
+            "老河口东风机械生产线",
+            "通万生产线",
+            "鼎超外委"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        }
+      ],
+      "shifts": [
+        {
+          "name": "常白班",
+          "on": "08:00",
+          "off": "17:30",
+          "breaks": [
+            {
+              "start": "12:00",
+              "end": "13:30"
+            }
+          ]
+        },
+        {
+          "name": "生产白班",
+          "on": "07:40",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:00"
+            },
+            {
+              "start": "11:40",
+              "end": "13:00"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:30",
+              "end": "18:30"
+            }
+          ]
+        },
+        {
+          "name": "生产夜班",
+          "on": "19:40",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:40",
+              "end": "00:30"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:30",
+              "end": "06:30"
+            }
+          ]
+        },
+        {
+          "name": "包装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:30"
+            },
+            {
+              "start": "11:50",
+              "end": "13:10"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:40",
+              "end": "18:40"
+            }
+          ]
+        },
+        {
+          "name": "包装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:50",
+              "end": "00:40"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:40",
+              "end": "06:40"
+            }
+          ]
+        },
+        {
+          "name": "涂装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": []
+        },
+        {
+          "name": "涂装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": []
+        }
+      ]
+    },
+    "方案2": {
+      "global": {
+        "mode": "WEEKLY",
+        "workdays_per_week": 6,
+        "weekly_days": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "monthly_dates": [],
+        "holidays": [
+          "2026-11-29"
+        ],
+        "makeups": [],
+        "slots": [
+          {
+            "start": "08:00",
+            "end": "12:00"
+          },
+          {
+            "start": "13:30",
+            "end": "17:30"
+          }
+        ]
+      },
+      "shops": [
+        {
+          "name": "包装",
+          "areas": [
+            "仓储集货包装区",
+            "涂装线"
+          ],
+          "work_centers": [
+            "海外全检线",
+            "包装铆接线",
+            "国内装配线",
+            "国内全检线",
+            "涂装包装线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "包装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "NCIC线",
+              "source": "att",
+              "work_centers": [
+                "海外全检线",
+                "包装铆接线"
+              ]
+            },
+            {
+              "name": "国内线",
+              "source": "att",
+              "work_centers": [
+                "国内装配线",
+                "国内全检线"
+              ]
+            },
+            {
+              "name": "涂装包装A班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            },
+            {
+              "name": "涂装包装B班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "涂装",
+          "areas": [
+            "涂装线"
+          ],
+          "work_centers": [
+            "涂装生产线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "涂装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "涂装长白班",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            },
+            {
+              "name": "涂装油漆线",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压大线",
+          "areas": [
+            "冲压区"
+          ],
+          "work_centers": [
+            "冲压大线",
+            "大线1线",
+            "大线2线",
+            "大线3线",
+            "大线4线",
+            "开卷线",
+            "连续模线",
+            "开卷线-郑州"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "大线A班",
+              "source": "att",
+              "work_centers": [
+                "开卷线-郑州",
+                "连续模线",
+                "开卷线",
+                "大线4线",
+                "大线3线",
+                "大线2线",
+                "大线1线",
+                "冲压大线"
+              ]
+            },
+            {
+              "name": "大线B班",
+              "source": "att",
+              "work_centers": [
+                "冲压大线",
+                "大线1线",
+                "大线2线",
+                "大线3线",
+                "大线4线",
+                "开卷线",
+                "连续模线",
+                "开卷线-郑州"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压小线",
+          "areas": [
+            "中小线冲压车间"
+          ],
+          "work_centers": [
+            "中线",
+            "冲压中小线",
+            "小线-外协",
+            "小线手工线",
+            "小线自动化线",
+            "小线连续模"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "小冲A组王俊峰",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            },
+            {
+              "name": "小冲B组王艳全",
+              "source": "att",
+              "work_centers": [
+                "中线",
+                "小线-外协",
+                "小线手工线",
+                "小线自动化线",
+                "小线连续模",
+                "冲压中小线"
+              ]
+            },
+            {
+              "name": "小冲白班",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "焊装专线",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "D06焊接线",
+            "铝电池箱体专线",
+            "E131焊接线",
+            "L53H专线",
+            "J35A专线",
+            "P32R专线",
+            "P42M专线",
+            "P42QR专线",
+            "P53B专线"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "E131线",
+              "source": "manual",
+              "work_centers": [
+                "E131焊接线",
+                "铝电池箱体专线",
+                "D06焊接线"
+              ],
+              "shift_mode": "INHERIT",
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "P32R线",
+              "source": "manual",
+              "work_centers": [
+                "P32R专线"
+              ],
+              "calendar": {
+                "inherit": true,
+                "slots": [
+                  {
+                    "start": "08:00",
+                    "end": "12:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "17:00"
+                  }
+                ]
+              },
+              "shift_mode": "INHERIT",
+              "shifts": []
+            },
+            {
+              "name": "S31/P42Q线",
+              "source": "manual",
+              "work_centers": [
+                "P42QR专线",
+                "P42M专线",
+                "P53B专线",
+                "L53H专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-A组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-B组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "焊装NCIC",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "焊接手工线",
+            "NCIC自动化专线",
+            "焊接专线2",
+            "焊接专线3",
+            "焊接专线4",
+            "焊接专线5"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "焊接NCIC A组",
+              "source": "manual",
+              "work_centers": [
+                "NCIC自动化专线",
+                "焊接手工线",
+                "焊接专线2",
+                "焊接专线3",
+                "焊接专线4",
+                "焊接专线5"
+              ]
+            },
+            {
+              "name": "焊接NCIC B组",
+              "source": "manual",
+              "work_centers": [
+                "焊接专线5",
+                "焊接专线4",
+                "焊接专线3",
+                "焊接专线2",
+                "NCIC自动化专线",
+                "焊接手工线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "表面处理外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "华庆电泳外委",
+            "喷粉-泽材科技",
+            "喷粉-至精辉源",
+            "抛丸外委",
+            "昇捷外委",
+            "楚硕外委",
+            "油漆外委杰立",
+            "注塑外委",
+            "浸塑外委",
+            "飞阳外委",
+            "镀锌外委",
+            "达克罗外委",
+            "襄阳志达"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        },
+        {
+          "name": "机加工外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "众兴和外委",
+            "外委2D激光切割",
+            "老河口东风机械生产线",
+            "通万生产线",
+            "鼎超外委"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        }
+      ],
+      "shifts": [
+        {
+          "name": "常白班",
+          "on": "08:00",
+          "off": "17:30",
+          "breaks": [
+            {
+              "start": "12:00",
+              "end": "13:30"
+            }
+          ]
+        },
+        {
+          "name": "生产白班",
+          "on": "07:40",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:00"
+            },
+            {
+              "start": "11:40",
+              "end": "13:00"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:30",
+              "end": "18:30"
+            }
+          ]
+        },
+        {
+          "name": "生产夜班",
+          "on": "19:40",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:40",
+              "end": "00:30"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:30",
+              "end": "06:30"
+            }
+          ]
+        },
+        {
+          "name": "包装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:30"
+            },
+            {
+              "start": "11:50",
+              "end": "13:10"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:40",
+              "end": "18:40"
+            }
+          ]
+        },
+        {
+          "name": "包装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:50",
+              "end": "00:40"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:40",
+              "end": "06:40"
+            }
+          ]
+        },
+        {
+          "name": "涂装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": []
+        },
+        {
+          "name": "涂装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": []
+        }
+      ]
+    },
+    "方案3": {
+      "global": {
+        "mode": "WEEKLY",
+        "workdays_per_week": 6,
+        "weekly_days": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "monthly_dates": [],
+        "holidays": [
+          "2026-11-29"
+        ],
+        "makeups": [],
+        "slots": [
+          {
+            "start": "08:00",
+            "end": "12:00"
+          },
+          {
+            "start": "13:30",
+            "end": "17:30"
+          }
+        ]
+      },
+      "shops": [
+        {
+          "name": "包装",
+          "areas": [
+            "仓储集货包装区",
+            "涂装线"
+          ],
+          "work_centers": [
+            "海外全检线",
+            "包装铆接线",
+            "国内装配线",
+            "国内全检线",
+            "涂装包装线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "包装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "NCIC线",
+              "source": "att",
+              "work_centers": [
+                "海外全检线",
+                "包装铆接线"
+              ]
+            },
+            {
+              "name": "国内线",
+              "source": "att",
+              "work_centers": [
+                "国内装配线",
+                "国内全检线"
+              ]
+            },
+            {
+              "name": "涂装包装A班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            },
+            {
+              "name": "涂装包装B班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "涂装",
+          "areas": [
+            "涂装线"
+          ],
+          "work_centers": [
+            "涂装生产线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "涂装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "涂装长白班",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            },
+            {
+              "name": "涂装油漆线",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压大线",
+          "areas": [
+            "冲压区"
+          ],
+          "work_centers": [
+            "冲压大线",
+            "大线1线",
+            "大线2线",
+            "大线3线",
+            "大线4线",
+            "开卷线",
+            "连续模线",
+            "开卷线-郑州"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "大线A班",
+              "source": "att",
+              "work_centers": [
+                "开卷线-郑州",
+                "连续模线",
+                "开卷线",
+                "大线4线",
+                "大线3线",
+                "大线2线",
+                "大线1线",
+                "冲压大线"
+              ]
+            },
+            {
+              "name": "大线B班",
+              "source": "att",
+              "work_centers": [
+                "冲压大线",
+                "大线1线",
+                "大线2线",
+                "大线3线",
+                "大线4线",
+                "开卷线",
+                "连续模线",
+                "开卷线-郑州"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压小线",
+          "areas": [
+            "中小线冲压车间"
+          ],
+          "work_centers": [
+            "中线",
+            "冲压中小线",
+            "小线-外协",
+            "小线手工线",
+            "小线自动化线",
+            "小线连续模"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "小冲A组王俊峰",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            },
+            {
+              "name": "小冲B组王艳全",
+              "source": "att",
+              "work_centers": [
+                "中线",
+                "小线-外协",
+                "小线手工线",
+                "小线自动化线",
+                "小线连续模",
+                "冲压中小线"
+              ]
+            },
+            {
+              "name": "小冲白班",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "焊装专线",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "D06焊接线",
+            "铝电池箱体专线",
+            "E131焊接线",
+            "L53H专线",
+            "J35A专线",
+            "P32R专线",
+            "P42M专线",
+            "P42QR专线",
+            "P53B专线"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "E131线",
+              "source": "manual",
+              "work_centers": [
+                "E131焊接线",
+                "铝电池箱体专线",
+                "D06焊接线"
+              ],
+              "shift_mode": "INHERIT",
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "P32R线",
+              "source": "manual",
+              "work_centers": [
+                "P32R专线"
+              ],
+              "calendar": {
+                "inherit": true,
+                "slots": [
+                  {
+                    "start": "08:00",
+                    "end": "12:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "17:00"
+                  }
+                ]
+              },
+              "shift_mode": "INHERIT",
+              "shifts": []
+            },
+            {
+              "name": "S31/P42Q线",
+              "source": "manual",
+              "work_centers": [
+                "P42QR专线",
+                "P42M专线",
+                "P53B专线",
+                "L53H专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-A组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-B组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "焊装NCIC",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "焊接手工线",
+            "NCIC自动化专线",
+            "焊接专线2",
+            "焊接专线3",
+            "焊接专线4",
+            "焊接专线5"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "焊接NCIC A组",
+              "source": "manual",
+              "work_centers": [
+                "NCIC自动化专线",
+                "焊接手工线",
+                "焊接专线2",
+                "焊接专线3",
+                "焊接专线4",
+                "焊接专线5"
+              ]
+            },
+            {
+              "name": "焊接NCIC B组",
+              "source": "manual",
+              "work_centers": [
+                "焊接专线5",
+                "焊接专线4",
+                "焊接专线3",
+                "焊接专线2",
+                "NCIC自动化专线",
+                "焊接手工线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "表面处理外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "华庆电泳外委",
+            "喷粉-泽材科技",
+            "喷粉-至精辉源",
+            "抛丸外委",
+            "昇捷外委",
+            "楚硕外委",
+            "油漆外委杰立",
+            "注塑外委",
+            "浸塑外委",
+            "飞阳外委",
+            "镀锌外委",
+            "达克罗外委",
+            "襄阳志达"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        },
+        {
+          "name": "机加工外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "众兴和外委",
+            "外委2D激光切割",
+            "老河口东风机械生产线",
+            "通万生产线",
+            "鼎超外委"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        }
+      ],
+      "shifts": [
+        {
+          "name": "常白班",
+          "on": "08:00",
+          "off": "17:30",
+          "breaks": [
+            {
+              "start": "12:00",
+              "end": "13:30"
+            }
+          ]
+        },
+        {
+          "name": "生产白班",
+          "on": "07:40",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:00"
+            },
+            {
+              "start": "11:40",
+              "end": "13:00"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:30",
+              "end": "18:30"
+            }
+          ]
+        },
+        {
+          "name": "生产夜班",
+          "on": "19:40",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:40",
+              "end": "00:30"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:30",
+              "end": "06:30"
+            }
+          ]
+        },
+        {
+          "name": "包装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:30"
+            },
+            {
+              "start": "11:50",
+              "end": "13:10"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:40",
+              "end": "18:40"
+            }
+          ]
+        },
+        {
+          "name": "包装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:50",
+              "end": "00:40"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:40",
+              "end": "06:40"
+            }
+          ]
+        },
+        {
+          "name": "涂装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": []
+        },
+        {
+          "name": "涂装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": []
+        }
+      ]
+    },
+    "方案4": {
+      "global": {
+        "mode": "WEEKLY",
+        "workdays_per_week": 6,
+        "weekly_days": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "monthly_dates": [],
+        "holidays": [
+          "2026-11-29"
+        ],
+        "makeups": [],
+        "slots": [
+          {
+            "start": "08:00",
+            "end": "12:00"
+          },
+          {
+            "start": "13:30",
+            "end": "17:30"
+          }
+        ]
+      },
+      "shops": [
+        {
+          "name": "包装",
+          "areas": [
+            "仓储集货包装区",
+            "涂装线"
+          ],
+          "work_centers": [
+            "海外全检线",
+            "包装铆接线",
+            "国内装配线",
+            "国内全检线",
+            "涂装包装线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "包装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "NCIC线",
+              "source": "att",
+              "work_centers": [
+                "海外全检线",
+                "包装铆接线"
+              ]
+            },
+            {
+              "name": "国内线",
+              "source": "att",
+              "work_centers": [
+                "国内装配线",
+                "国内全检线"
+              ]
+            },
+            {
+              "name": "涂装包装A班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            },
+            {
+              "name": "涂装包装B班",
+              "source": "att",
+              "work_centers": [
+                "涂装包装线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "涂装",
+          "areas": [
+            "涂装线"
+          ],
+          "work_centers": [
+            "涂装生产线"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "涂装白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "涂装长白班",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            },
+            {
+              "name": "涂装油漆线",
+              "source": "att",
+              "work_centers": [
+                "涂装生产线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压大线",
+          "areas": [
+            "冲压区"
+          ],
+          "work_centers": [
+            "冲压大线",
+            "大线1线",
+            "大线2线",
+            "大线3线",
+            "大线4线",
+            "开卷线",
+            "连续模线",
+            "开卷线-郑州"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "大线A班",
+              "source": "att",
+              "work_centers": [
+                "开卷线-郑州",
+                "连续模线",
+                "开卷线",
+                "大线4线",
+                "大线3线",
+                "大线2线",
+                "大线1线",
+                "冲压大线"
+              ]
+            },
+            {
+              "name": "大线B班",
+              "source": "att",
+              "work_centers": [
+                "冲压大线",
+                "大线1线",
+                "大线2线",
+                "大线3线",
+                "大线4线",
+                "开卷线",
+                "连续模线",
+                "开卷线-郑州"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "冲压小线",
+          "areas": [
+            "中小线冲压车间"
+          ],
+          "work_centers": [
+            "中线",
+            "冲压中小线",
+            "小线-外协",
+            "小线手工线",
+            "小线自动化线",
+            "小线连续模"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "小冲A组王俊峰",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            },
+            {
+              "name": "小冲B组王艳全",
+              "source": "att",
+              "work_centers": [
+                "中线",
+                "小线-外协",
+                "小线手工线",
+                "小线自动化线",
+                "小线连续模",
+                "冲压中小线"
+              ]
+            },
+            {
+              "name": "小冲白班",
+              "source": "att",
+              "work_centers": [
+                "小线连续模",
+                "小线自动化线",
+                "小线手工线",
+                "小线-外协",
+                "冲压中小线",
+                "中线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "焊装专线",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "D06焊接线",
+            "铝电池箱体专线",
+            "E131焊接线",
+            "L53H专线",
+            "J35A专线",
+            "P32R专线",
+            "P42M专线",
+            "P42QR专线",
+            "P53B专线"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "E131线",
+              "source": "manual",
+              "work_centers": [
+                "E131焊接线",
+                "铝电池箱体专线",
+                "D06焊接线"
+              ],
+              "shift_mode": "INHERIT",
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "P32R线",
+              "source": "manual",
+              "work_centers": [
+                "P32R专线"
+              ],
+              "calendar": {
+                "inherit": true,
+                "slots": [
+                  {
+                    "start": "08:00",
+                    "end": "12:00"
+                  },
+                  {
+                    "start": "13:00",
+                    "end": "17:00"
+                  }
+                ]
+              },
+              "shift_mode": "INHERIT",
+              "shifts": []
+            },
+            {
+              "name": "S31/P42Q线",
+              "source": "manual",
+              "work_centers": [
+                "P42QR专线",
+                "P42M专线",
+                "P53B专线",
+                "L53H专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-A组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            },
+            {
+              "name": "J35A-B组",
+              "source": "manual",
+              "work_centers": [
+                "J35A专线"
+              ],
+              "shift_mode": "SINGLE",
+              "shifts": [
+                "生产白班"
+              ],
+              "calendar": {
+                "inherit": true
+              }
+            }
+          ]
+        },
+        {
+          "name": "焊装NCIC",
+          "areas": [
+            "焊接车间"
+          ],
+          "work_centers": [
+            "焊接手工线",
+            "NCIC自动化专线",
+            "焊接专线2",
+            "焊接专线3",
+            "焊接专线4",
+            "焊接专线5"
+          ],
+          "shift_mode": "DOUBLE",
+          "shifts": [
+            "生产白班",
+            "生产夜班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": [
+            {
+              "name": "焊接NCIC A组",
+              "source": "manual",
+              "work_centers": [
+                "NCIC自动化专线",
+                "焊接手工线",
+                "焊接专线2",
+                "焊接专线3",
+                "焊接专线4",
+                "焊接专线5"
+              ]
+            },
+            {
+              "name": "焊接NCIC B组",
+              "source": "manual",
+              "work_centers": [
+                "焊接专线5",
+                "焊接专线4",
+                "焊接专线3",
+                "焊接专线2",
+                "NCIC自动化专线",
+                "焊接手工线"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "表面处理外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "华庆电泳外委",
+            "喷粉-泽材科技",
+            "喷粉-至精辉源",
+            "抛丸外委",
+            "昇捷外委",
+            "楚硕外委",
+            "油漆外委杰立",
+            "注塑外委",
+            "浸塑外委",
+            "飞阳外委",
+            "镀锌外委",
+            "达克罗外委",
+            "襄阳志达"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        },
+        {
+          "name": "机加工外委",
+          "areas": [
+            "委外"
+          ],
+          "work_centers": [
+            "众兴和外委",
+            "外委2D激光切割",
+            "老河口东风机械生产线",
+            "通万生产线",
+            "鼎超外委"
+          ],
+          "shift_mode": "SINGLE",
+          "shifts": [
+            "常白班"
+          ],
+          "inherit": true,
+          "calendar": {
+            "slots": []
+          },
+          "teams": []
+        }
+      ],
+      "shifts": [
+        {
+          "name": "常白班",
+          "on": "08:00",
+          "off": "17:30",
+          "breaks": [
+            {
+              "start": "12:00",
+              "end": "13:30"
+            }
+          ]
+        },
+        {
+          "name": "生产白班",
+          "on": "07:40",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:00"
+            },
+            {
+              "start": "11:40",
+              "end": "13:00"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:30",
+              "end": "18:30"
+            }
+          ]
+        },
+        {
+          "name": "生产夜班",
+          "on": "19:40",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:40",
+              "end": "00:30"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:30",
+              "end": "06:30"
+            }
+          ]
+        },
+        {
+          "name": "包装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": [
+            {
+              "start": "09:50",
+              "end": "10:30"
+            },
+            {
+              "start": "11:50",
+              "end": "13:10"
+            },
+            {
+              "start": "15:00",
+              "end": "15:10"
+            },
+            {
+              "start": "17:40",
+              "end": "18:40"
+            }
+          ]
+        },
+        {
+          "name": "包装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": [
+            {
+              "start": "21:50",
+              "end": "22:00"
+            },
+            {
+              "start": "23:50",
+              "end": "00:40"
+            },
+            {
+              "start": "03:00",
+              "end": "03:10"
+            },
+            {
+              "start": "05:40",
+              "end": "06:40"
+            }
+          ]
+        },
+        {
+          "name": "涂装白班",
+          "on": "07:30",
+          "off": "19:30",
+          "breaks": []
+        },
+        {
+          "name": "涂装夜班",
+          "on": "19:30",
+          "off": "07:30",
+          "breaks": []
+        }
+      ]
+    }
+  },
+  "updated_at": "2026-11-27 10:05:46",
+  "scheme_labels": {
+    "方案1": "默认单休",
+    "方案2": "方案2",
+    "方案3": "方案3",
+    "方案4": "方案4"
+  }
+}

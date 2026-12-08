@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "note": "异常日历：模具维修/工位异常期间禁排。type=MOLD 时 target 为模具 GID（页面显示模具编号/名称+零件号）；type=WC 时 target 为 PMBF_WORK_CELL 工位 NAME，wc 为所属工作中心名（仅展示筛选）。source=manual 手工维护，source=external 由外部系统推送。",
+  "updated_at": "",
+  "records": []
+}

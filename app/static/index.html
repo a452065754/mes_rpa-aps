@@ -1,0 +1,1958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自动排产 · MRP + APS</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--line:#e3e6ea;--txt:#1f2329;--mut:#646a73;--pri:#3370ff;--warn:#d83931;--ok:#34b359}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Microsoft YaHei",Segoe UI,sans-serif}
+.wrap{max-width:1400px;margin:0 auto;padding:16px}
+h1{font-size:18px;margin:0 0 12px;display:flex;align-items:center;gap:8px}h3{font-size:14px;margin:0 0 8px}
+#adminEntry{margin-left:auto}#adminEntry.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+button{background:var(--pri);color:#fff;border:0;border-radius:5px;padding:6px 14px;cursor:pointer;font-size:13px}
+button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+button.danger{background:#fff;color:var(--warn);border:1px solid var(--warn)}
+button.gen-done{background:var(--ok);color:#fff;border-color:var(--ok)}
+button.gen-done:hover{background:#2ea14b}
+button.gen-done::after{content:' ▾';font-size:10px;opacity:.9}
+button:disabled{opacity:.5;cursor:not-allowed}input,select{border:1px solid var(--line);border-radius:5px;padding:5px 8px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:12px}th,td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left;white-space:nowrap}
+th{background:#f2f3f5;position:sticky;top:0}tr:hover td{background:#f7f9ff}
+.scroll{max-height:520px;overflow:auto}.mut{color:var(--mut)}.tag{display:inline-block;padding:1px 6px;border-radius:3px;background:#eef2ff;color:var(--pri)}
+/* 批次列表分页：每页最多 5 条，避免记录多了页面过长 */
+.list-pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px 2px 2px;font-size:12px}
+.list-pager .mut{margin-right:auto}
+.list-pager button{padding:3px 10px}
+.late{color:var(--warn)}.ok{color:var(--ok)}
+/* 预示订单（so_type=2）全站统一淡黄底；包装缺工时（包装班且未匹配工时）用红底红字，优先级更高 */
+tr.forecast-row td{background:#fff7e6}tr.forecast-row:hover td{background:#ffefd5}
+/* MRP 二维汇总：分件不足（可制件数 < 合计差额）整行黄底，区别于缺件提醒的红底 */
+tr.pivot-short td{background:#fff3cd !important;color:#7a5200}tr.pivot-short:hover td{background:#ffe9a8 !important;color:#7a5200}
+tr.pack-missing td{background:#ffe9e9 !important;color:#b71c1c}tr.pack-missing:hover td{background:#ffdada !important;color:#b71c1c}
+tr.pack-over td{background:#fff1e0 !important;color:#b26a00}tr.pack-warn td{background:#fff7f7}tr.pack-late td{color:#b71c1c;font-weight:600}
+tr.pack-alert td{background:#fff7e6 !important;color:#7a5200}tr.pack-alert:hover td{background:#ffefd5 !important;color:#7a5200}
+tr.pack-hot td{background:#ffe9e9 !important;color:#b71c1c;font-weight:600}tr.pack-hot:hover td{background:#ffdada !important;color:#b71c1c;font-weight:600}
+.warn-chip{display:inline-block;max-width:520px;padding:1px 7px;border:1px solid #e0a800;border-radius:10px;background:#fff3cd;color:#7a5200;font-weight:600}
+.warn-chip.hot{border-color:#d85a30;background:#ffe9e9;color:#b71c1c}
+.warn-badge{display:inline-block;padding:0 6px;border-radius:9px;background:#fff1e0;color:#b26a00;font-weight:600}
+.warn-badge.hot{background:#ffe9e9;color:#b71c1c}
+.g-label.forecast{background:#fff7e6;color:#9a6700}
+.pack-stats{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+.pack-stat{flex:1 1 220px;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--card)}
+.pack-stat b{font-size:15px}.pack-stat .mut{font-size:11px}
+.pack-stat.warnstat{border-color:#f3b0ae;background:#fff6f5}
+tr.load-group-head td{background:#e8eefc;font-weight:700;color:#1f4fa8;border-top:2px solid #c8d6f5;padding:6px 8px}
+button.pack-filter.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.nav{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}.nav button{background:#fff;color:var(--txt);border:1px solid var(--line)}
+.nav button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+/* 未加载内容的页签：不显示可点击手型，弱化显示（点击仍给引导提示） */
+.nav button.empty{cursor:default;color:var(--mut);border-color:var(--line);opacity:.6}
+.nav button.empty.on{cursor:default;background:#eef0f3;color:var(--mut);border-color:var(--line);opacity:.75}
+/* MRP 明细：分类标签 + 搜索行整体吸顶，表头由 JS 设置 top 紧随其后 */
+.mrp-sticky{position:sticky;top:0;z-index:6;background:var(--card);padding-bottom:6px;border-bottom:1px solid var(--line)}
+#gantt{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:6px}
+/* 甘特图：左侧标签固定，右侧按日期定位的时间条；横向可滚动 */
+.gantt-scale{display:flex;position:sticky;top:0;z-index:5;background:#eef0f3;border-bottom:1px solid var(--line)}
+.gantt-scale .g-label{background:#eef0f3;font-weight:600}
+.g-label{position:sticky;left:0;z-index:3;flex:0 0 400px;width:400px;padding:3px 8px;background:#fff;
+ border-right:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.g-tick{position:absolute;top:0;font-size:10px;color:var(--mut);white-space:nowrap;padding:3px 0;height:18px}
+.g-row{display:flex;min-height:22px;border-bottom:1px solid #f0f1f3}
+.g-row:hover{background:#f7f9ff}
+.g-track{position:relative;height:20px;flex:1;min-width:0}
+.g-ticks{position:relative;flex:1;min-width:0}
+.g-bar{position:absolute;top:3px;height:14px;background:var(--pri);border-radius:2px;min-width:3px}
+.g-bar.late{background:var(--warn)}
+.g-group{padding:4px 8px;background:#f2f3f5;font-weight:600;font-size:12px;position:sticky;left:0;z-index:4}
+details.map-t{border:1px solid var(--line);border-radius:6px;margin-bottom:8px;background:#fff}
+details.map-t>summary{cursor:pointer;padding:8px 10px;background:#f7f8fa;font-weight:600}
+.map-body{padding:10px}
+.sqlbox{border:1px solid var(--line);border-radius:5px;margin-bottom:8px;padding:8px;background:#fafbfc}
+.sqlbox pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:11px;color:#333}
+.wide{width:230px}
+.step{margin-bottom:12px}
+.step>h3{padding:8px 12px;background:#f2f3f5;border-radius:6px;margin-bottom:10px;font-size:13px}
+.step>h3 .n{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;background:var(--pri);color:#fff;border-radius:50%;margin-right:6px;font-size:12px}
+.bar{margin-top:8px;padding:6px 10px;background:#f7f8fa;border-radius:4px;min-height:28px}
+.done{color:var(--ok);font-weight:600}.fail{color:var(--warn);font-weight:600}
+/* 地铁式横向流程图 + 三个 Sheet */
+.flow{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 14px 6px;margin-bottom:10px;overflow-x:auto}
+.flow-line{position:relative;display:flex;min-width:760px;padding:2px 0 4px}
+#flowTrack{position:absolute;left:6.25%;right:6.25%;top:18px;height:4px;border-radius:2px;background:var(--line)}
+.station{position:relative;z-index:1;flex:1;min-width:88px;text-align:center;cursor:pointer;padding-top:5px}
+.station .dot{width:18px;height:18px;border-radius:50%;background:#fff;border:3px solid var(--line);margin:0 auto 7px;transition:background .2s,border-color .2s,box-shadow .2s}
+.station .lbl{font-size:12px;color:var(--mut);line-height:1.3;display:block}
+.station:hover .dot{border-color:var(--pri)}
+.station.done .dot{background:var(--ok);border-color:var(--ok)}
+.station.done .lbl{color:var(--ok)}
+.station.on .dot{background:var(--pri);border-color:var(--pri);box-shadow:0 0 0 5px #e6efff}
+.station.on .lbl{color:var(--pri);font-weight:600}
+.flow-hint{font-size:11px;color:var(--mut);margin:2px 0 4px;text-align:center}
+.sheets{display:flex;gap:6px;border-bottom:2px solid var(--line);margin-bottom:12px;background:#f2f3f5;border-radius:8px 8px 0 0;padding:6px 6px 0}
+.sheets button{background:transparent;color:var(--mut);border:1px solid transparent;border-bottom:0;border-radius:7px 7px 0 0;padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;line-height:1.2;margin-bottom:-2px}
+.sheets button .sn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--mut);font-size:12px;margin-right:8px;border:1px solid var(--line)}
+.sheets button:hover{color:var(--pri);background:#e8eefc}
+.sheets button.on{color:#fff;background:var(--pri);border-color:var(--pri);font-weight:700;box-shadow:0 -2px 8px rgba(51,112,255,.22)}
+.sheets button.on .sn{background:#fff;color:var(--pri);border-color:#fff}
+.sheets button.dispatch-tab{margin-left:auto;border-color:#ffd591;color:#a35b00;background:#fff7e6}
+.sheets button.dispatch-tab .sn{background:#fff;color:#b26a00;border-color:#ffd591}
+.sheets button.dispatch-tab:hover{background:#ffefd0;color:#8a5a00}
+.sheets button.dispatch-tab.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.sheets button.dispatch-tab.on .sn{color:var(--pri);border-color:#fff}
+.sheets .tag{font-size:10px;margin-left:6px;background:rgba(0,0,0,.06);color:inherit}
+.sheets button.on .tag{background:rgba(255,255,255,.24);color:#fff}
+.sheet{display:none}.sheet.on{display:block}
+/* 快照悬停明细 */
+.snap-wrap{position:relative;display:inline-block}
+.snap-wrap .snap-text{cursor:help;border-bottom:1px dashed var(--mut)}
+.snap-pop{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:60;min-width:340px;max-width:460px;max-height:70vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);padding:10px 12px}
+.snap-wrap:hover .snap-pop,.snap-wrap:focus-within .snap-pop{display:block}
+.snap-pop h4{margin:0 0 6px;font-size:13px}
+.snap-pop table{font-size:11px}
+.snap-pop th,.snap-pop td{padding:2px 6px;white-space:nowrap}
+.snap-pop .meta{color:var(--mut);font-size:11px;margin-bottom:6px;line-height:1.6}
+.snap-pop .mech{color:var(--mut);font-size:11px;line-height:1.65;margin:6px 0 4px;padding:6px 8px;background:#f2f5fb;border:1px solid #dde6f8;border-radius:5px}
+.snap-pop .mech b{color:var(--txt)}
+.ts-time{color:var(--mut);font-weight:400}
+/* BOM 视图：层级缩进 + 差额横向展开 + 左侧固定列 */
+.bom-tree td:first-child,.bom-tree th:first-child,.bom-tree td:nth-child(2),.bom-tree th:nth-child(2),
+.bom-tree td:nth-child(3),.bom-tree th:nth-child(3){position:sticky;background:var(--card);z-index:2}
+.bom-tree th:first-child,.bom-tree th:nth-child(2),.bom-tree th:nth-child(3){background:#f2f3f5;z-index:3}
+.bom-tree td:first-child{left:0}.bom-tree td:nth-child(2){left:42px}.bom-tree td:nth-child(3){left:132px}
+.bom-tree th:first-child{left:0}.bom-tree th:nth-child(2){left:42px}.bom-tree th:nth-child(3){left:132px}
+.bom-tree td:first-child{border-right:1px solid var(--line)}
+.bom-tree td:nth-child(3){border-right:2px solid var(--line)}
+.bom-tree .bom-lv{display:inline-block;color:var(--mut);font-family:Consolas,monospace}
+.bom-tree .bom-code{font-family:Consolas,monospace;cursor:pointer}
+.bom-tree .bom-code:hover{color:var(--pri);text-decoration:underline}
+.bom-tree .bom-toggle{display:inline-block;width:12px;color:var(--pri);cursor:pointer;font-weight:700}
+.bom-tree td.gap{color:var(--warn);font-weight:600;background:#fff5f4}
+.bom-tree td.zero{color:#c8ccd1}
+.bom-tree tr.lvl0 td{font-weight:600;background:#fafbfc}
+/* 通用表格全屏：任何容器加 .tbl-full 即铺满当前视口（iframe 内即 iframe 视口） */
+.tbl-full{position:fixed!important;top:0;left:0;right:0;bottom:0;width:auto!important;max-height:none!important;
+ z-index:9999;background:var(--card);padding:12px 14px;overflow:auto;box-shadow:0 0 0 1px var(--line)}
+button.full-btn-on{position:fixed;top:10px;right:16px;z-index:10001;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+/* 全局退出按钮挂在 body 下，避开 .mrp-sticky 等层叠上下文，保证任何表全屏都可见 */
+#fullExitBtn{position:fixed;top:10px;right:16px;z-index:10002;display:none;box-shadow:0 2px 12px rgba(0,0,0,.28)}
+/* 全屏时对应的筛选栏一并吸顶：页面内的筛选行整体抬到全屏层顶部，仍可交互 */
+body.tbl-full-on .full-filter-bar{position:fixed!important;left:0;right:0;top:0;z-index:10000;
+ background:var(--card);padding:8px 132px 8px 16px;border-bottom:1px solid var(--line);
+ box-shadow:0 2px 8px rgba(0,0,0,.1);margin:0!important}
+body.tbl-full-on .full-filter-bar button.full-btn-on{position:static!important;top:auto!important;right:auto!important}
+.bom-tree tr.lvl0 td:first-child,.bom-tree tr.lvl0 td:nth-child(2),.bom-tree tr.lvl0 td:nth-child(3){background:#fafbfc}
+.bom-scroll{max-height:640px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.bom-legend{font-size:11px;color:var(--mut);line-height:1.7}
+/* 阶段 48：负荷分析 / 缺件提醒 */
+.ctx-menu{display:none;position:fixed;z-index:10010;min-width:240px;background:#fff;border:1px solid var(--line);
+ border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px}
+.ctx-menu div{padding:7px 10px;cursor:pointer;font-size:12px;border-radius:4px}
+.ctx-menu div:hover{background:#eef2ff;color:var(--pri)}
+.ctx-menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+.load-chart{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0;background:#fff}
+.load-bar{display:flex;align-items:center;gap:8px;margin:3px 0;font-size:11px}
+.load-bar .lb{width:66px;flex:0 0 66px;color:var(--mut);text-align:right}
+.load-bar .track{flex:1;height:14px;background:#f2f3f5;border-radius:3px;overflow:hidden;display:flex}
+.load-bar .seg{height:100%;border-right:1px solid #fff}
+.load-bar .val{width:86px;flex:0 0 86px;text-align:right;font-family:Consolas,monospace}
+.short-row td{background:#fff5f4}.short-row:hover td{background:#ffe9e7}
+.short-empty{color:var(--ok)}
+.ctx-hint{font-size:11px;color:var(--mut);background:#f7f8fa;border-radius:4px;padding:4px 8px;display:inline-block}
+/* 只读浏览模式（阶段98）：/?view=1 免密进入，隐藏所有写入口，仅保留查看/搜索/导出 */
+.viewer-banner{background:#eef2ff;border:1px solid #c7d6ff;color:#2749a8;padding:7px 12px;border-radius:6px;margin-bottom:12px;font-size:12px}
+body.viewer #adminEntry,
+body.viewer button[onclick*="sync("],body.viewer button[onclick*="extractDemand("],
+body.viewer button[onclick*="runMrpFor("],body.viewer button[onclick*="mrpDoneMenu("],
+body.viewer button[onclick*="runApsFor("],body.viewer button[onclick*="apsDoneMenu("],
+body.viewer button[onclick*="delBatch("],body.viewer button[onclick*="delMrpFor("],
+body.viewer button[onclick*="delApsFor("],body.viewer button[onclick*="clearAll("],
+body.viewer button[onclick*="savePackCap("],body.viewer button[onclick*="auditMrpFor("],
+body.viewer button[onclick*="ctxGenerate("]{display:none!important}
+</style>
+</head>
+<body><div class="wrap">
+<h1>自动排产 <span class="mut" style="font-size:12px">MRP + APS · 独立服务 · MES 只读</span> <span id="verTag" class="tag" style="font-size:12px;font-weight:400;cursor:help" title="版本读取中…">版本…</span> <span id="serverAddr" class="tag" style="font-size:12px;font-weight:400">MES 连接读取中…</span> <a class="ghost" href="/calendar" style="padding:6px 14px;border:1px solid var(--pri);border-radius:5px;text-decoration:none;color:var(--pri);white-space:nowrap">出勤设置</a> <button id="adminEntry" class="ghost" onclick="tab('admin')">后台配置</button></h1>
+<div class="viewer-banner" id="viewerBanner" style="display:none">👀 浏览模式：<b>仅可查看、搜索、翻页与导出</b>；生成 / 删除 / 同步 / 后台配置均已禁用。</div>
+<div class="card">
+  <div class="row">
+    <span class="snap-wrap"><span id="snap" class="snap-text">快照加载中…（鼠标悬停看明细）</span><span id="snapPop" class="snap-pop"></span></span>
+    <button id="syncBtn" class="ghost" onclick="sync()">重新同步 MES 快照</button>
+    <button class="danger" onclick="clearAll()">清空计算结果</button>
+    <span class="mut">（只删 MRP/APS 结果，保留快照与配置）</span>
+  </div>
+</div>
+
+<div class="flow">
+  <div class="flow-line">
+    <div id="flowTrack"></div>
+    <div class="station" data-i="0" onclick="showSheet(1)"><span class="dot"></span><span class="lbl">① 选日期范围</span></div>
+    <div class="station" data-i="1" onclick="showSheet(1)"><span class="dot"></span><span class="lbl">② 提取订单</span></div>
+    <div class="station" data-i="2" onclick="showSheet(1)"><span class="dot"></span><span class="lbl">③ 需求批次</span></div>
+    <div class="station" data-i="3" onclick="showSheet(2)"><span class="dot"></span><span class="lbl">④ 生成 MRP</span></div>
+    <div class="station" data-i="4" onclick="showSheet(2)"><span class="dot"></span><span class="lbl">⑤ MRP 结果</span></div>
+    <div class="station" data-i="5" onclick="showSheet(3)"><span class="dot"></span><span class="lbl">⑥ 生成 APS</span></div>
+    <div class="station" data-i="6" onclick="showSheet(3)"><span class="dot"></span><span class="lbl">⑦ APS 方案</span></div>
+    <div class="station" data-i="7" onclick="showSheet(3)"><span class="dot"></span><span class="lbl">⑧ 任务 / 甘特</span></div>
+    <div class="station" data-i="8" onclick="showSheet(4)"><span class="dot"></span><span class="lbl">⑨ 自动派单</span></div>
+  </div>
+  <div class="flow-hint">绿色 = 已完成步骤，蓝色 = 当前 Sheet；点站点或顶部 Sheet 标签切换</div>
+</div>
+
+<div class="sheets">
+  <button class="on" data-sheet="1" onclick="showSheet(1)"><span class="sn">1</span>Sheet 1 · 需求选择</button>
+  <button data-sheet="2" onclick="showSheet(2)"><span class="sn">2</span>Sheet 2 · MRP 结果</button>
+  <button data-sheet="3" onclick="showSheet(3)"><span class="sn">3</span>Sheet 3 · APS 方案</button>
+  <button data-sheet="4" onclick="showSheet(4)" class="dispatch-tab"><span class="sn">4</span>自动派单 <span class="tag">规划中</span></button>
+</div>
+
+<div class="sheet on" data-sheet="1">
+<div class="card step">
+  <h3><span class="n">1</span>需求选择（日期范围 → 提取订单 → 选批次）</h3>
+  <div class="row">
+    <label>日期口径 <select id="dateField" onchange="dateFieldChanged()"><option value="pickup">取货日期(发货出厂，默认)</option><option value="arrival">到货日期(到达客户)</option></select></label>
+    <label><span id="lblFrom">取货开始</span> <input id="dateFrom" type="date" style="width:130px"></label>
+    <label><span id="lblTo">取货结束</span> <input id="dateTo" type="date" style="width:130px"></label>
+    <button id="extractBtn" onclick="extractDemand()">提取订单</button>
+    <label title="正式版 01/04 外购件也按 BOM 向下展开" style="cursor:pointer"><input id="expandPurchase" type="checkbox" checked> 外购件展开BOM</label>
+    <label title="填了就按正式需求批次原样提取，便于与正式 MRP 逐行对账；留空则按所选日期口径范围"><span class="mut">正式批次号</span> <input id="ccode" style="width:190px" placeholder="如 MRP2026112403245131"></label>
+  </div>
+  <div id="dateHint" class="mut">按发货出厂日期 DGETDATE 范围从 MES 只读取：正式订单(SO_MRP) + 最新预示(SO_PRESOMAIN 各制单人最新一批)</div>
+  <div id="demandBar" class="bar mut">还没提取。选好日期后点【提取订单】，下方列出批次；点批次行的【生成 MRP】即可计算。</div>
+  <div id="batchBox" class="scroll" style="max-height:300px;margin-top:8px"></div>
+  <div class="nav" data-nav="1"><button class="on" data-t="order" onclick="tab('order')">订单信息</button><button data-t="pack" onclick="tab('pack')">包装计划</button><button data-t="load" onclick="tab('load')">负荷分析</button><button data-t="shortage" onclick="tab('shortage')">缺件提醒</button></div>
+</div>
+</div>
+
+<div class="sheet" data-sheet="2">
+<div class="card step">
+  <h3><span class="n">2</span>MRP 结果（批次列表 → 看明细 / 生成 APS / 删除）</h3>
+  <div id="mrpBar" class="bar mut">计算入口在第 1 步的【生成 MRP】；这里列出所有 MRP 结果批次。</div>
+  <div id="mrpBox" class="scroll" style="max-height:300px;margin-top:8px"></div>
+  <div class="nav" data-nav="2"><button data-t="mrp" onclick="tab('mrp')">MRP 明细</button><button data-t="bom" onclick="tab('bom')">BOM 视图</button><button data-t="issue" onclick="tab('issue')">异常清单</button><button data-t="load" onclick="tab('load')">负荷分析</button><button data-t="shortage" onclick="tab('shortage')">缺件提醒</button></div>
+</div>
+</div>
+
+<div class="sheet" data-sheet="3">
+<div class="card step">
+  <h3><span class="n">3</span>APS 方案（方案列表 → 看任务 / 甘特 / 删除）</h3>
+  <div id="apsBar" class="bar mut">在第 2 步批次行点【生成 APS】排程；这里列出所有 APS 方案。</div>
+  <div id="apsBox" class="scroll" style="max-height:300px;margin-top:8px"></div>
+  <div class="nav" data-nav="3"><button data-t="aps" onclick="tab('aps')">APS 任务</button><button data-t="gantt" onclick="tab('gantt')">甘特图</button><button data-t="issue" onclick="tab('issue')">异常清单</button><button data-t="load" onclick="tab('load')">负荷分析</button><button data-t="shortage" onclick="tab('shortage')">缺件提醒</button></div>
+</div>
+</div>
+<div class="mut" id="msg" style="margin:4px 0 10px"></div>
+<div class="card"><div id="view" class="scroll"></div></div>
+</div>
+<button id="fullExitBtn" class="ghost" onclick="toggleTableFull()">退出全屏</button>
+<div id="ctxMenu" class="ctx-menu">
+ <div onclick="ctxGenerate('AUTO',1)">依据已算的计划生成汇总负荷表（自动选）</div>
+ <div onclick="ctxGenerate('APS',1)">依据 APS 排程计划生成</div>
+ <div onclick="ctxGenerate('MRP',1)">依据 MRP 需求计划生成</div>
+ <div onclick="ctxGenerate('PACK',1)">依据包装计划生成</div>
+ <hr>
+ <div onclick="ctxGoto('load')">切换到负荷分析</div>
+ <div onclick="ctxGoto('shortage')">切换到缺件提醒</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* 只读浏览模式（阶段98）：/?view=1 免密领取只读令牌；前端隐藏写入口，后端另有硬拦截 */
+const VIEW_MODE=new URLSearchParams(location.search).get('view')==='1';
+let viewToken='';
+if(VIEW_MODE){document.body.classList.add('viewer');const b=document.getElementById('viewerBanner');if(b)b.style.display='';}
+async function initViewMode(){
+ if(!VIEW_MODE)return;
+ try{const r=await fetch('/api/view/readonly/enter',{method:'POST'}).then(x=>x.json());viewToken=r.token||'';
+  document.querySelectorAll('a[href="/calendar"]').forEach(a=>{a.href='/calendar?view=1';});
+ }catch(e){msg('浏览模式初始化失败：'+(e.message||''));}}
+let cur={mrp:'',aps:'',mid:'',batch:'',pack:''}, lastCalcMrp='', lastCalcAps='', activeNav='order';
+let apsSchemes=[], apsScheme='方案1', apsSchemeLabels={};  // 出勤方案（阶段83）：同数据多方案算负荷
+async function loadSchemes(){try{const d=await api('/api/calendar-plan/schemes');
+  apsSchemes=d.schemes||[];apsSchemeLabels=d.labels||{};
+  if(!apsSchemes.includes(apsScheme))apsScheme=d.active||'方案1';}catch(e){apsSchemes=[];}}
+let MAP=null, ALLF={}, TBLIST=[], ORDER=[], TRANS={};
+const adminToken=()=>sessionStorage.getItem('apsAdminToken')||'';
+const withAdmin=(u,o)=>{o=o||{};o.headers=Object.assign({},o.headers||{});
+ if(viewToken)o.headers['X-Admin-Token']=viewToken;  // 浏览模式：所有请求带只读令牌，后端据此硬拦截写接口
+ else if(/^\/api\/(admin|mapping|meta|plan-categories|process-types)(\/|\?|$)/.test(u)&&adminToken())o.headers['X-Admin-Token']=adminToken();
+ return o;};
+const api=(u,o)=>fetch(u,withAdmin(u,o)).then(r=>r.json());
+// 通用 Excel 导出：把已组装好的表头/数据 POST 给后端生成 .xlsx（纯标准库，离线包无需加装依赖）。
+// textCols 是需强制文本的列下标（编码列），避免 001234 丢前导零 / 长编码变科学计数法。
+// rowClassToStyle：把页面行的警示 class 映射成 Excel 行底色（与 CSS 同色）
+const _XLSX_ROW_COLORS={
+ pack_hot:['FFFFE9E9','FFB71C1C',true], pack_missing:['FFFFE9E9','FFB71C1C',true],
+ pack_alert:['FFFFF7E6','FF7A5200',false], pack_over:['FFFFF1E0','FFB26A00',false],
+ pack_warn:['FFFFF7F7',null,false], forecast_row:['FFFFF7E6',null,false],
+ pivot_short:['FFFFF3CD','FF7A5200',false],
+};
+function rowClassToStyle(r){
+ if(!r)return{};
+ const cls=String(rowClass(r)||'').split(/\s+/);
+ // 优先级与 CSS 覆盖一致：hot/missing > alert > over > warn > forecast
+ const order=['pack_hot','pack_missing','pack_alert','pack_over','pack_warn','pivot_short','forecast_row'];
+ for(const k of order){if(cls.indexOf(k)>=0&&_XLSX_ROW_COLORS[k]){
+  const c=_XLSX_ROW_COLORS[k];return{fill:c[0],font:c[1]||undefined,bold:!!c[2]};}}
+ return{};}
+async function dlXlsx(headers,rows,textCols,filename,rawRows){
+ try{
+  const rs=rawRows?rawRows.map(rowClassToStyle):[];
+  const r=await fetch('/api/export/xlsx',withAdmin('/api/export/xlsx',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({headers:headers,rows:rows,text_cols:textCols||[],row_styles:rs,filename:filename||'export.xlsx'})}));
+  if(!r.ok){let d={};try{d=await r.json();}catch(e){}msg('导出失败：'+(d.detail||('HTTP '+r.status)));return;}
+  const blob=await r.blob(),a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=filename||'export.xlsx';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+ }catch(e){msg('导出失败：'+e.message);}}
+// 后端全量导出端点加 fmt=xlsx 后跳转（不受页面 1000 行上限约束）
+const goXlsx=u=>{window.location.href=u+(u.indexOf('?')>=0?'&':'?')+'fmt=xlsx';};
+const apiX=async(u,o)=>{const r=await fetch(u,withAdmin(u,o));const j=await r.json();
+ if(r.status===401&&u!=='/api/admin/login'){sessionStorage.removeItem('apsAdminToken');throw new Error('后台登录已过期，请重新输入密码');}
+ if(!r.ok)throw new Error(j.detail||('HTTP '+r.status));return j;};
+// ISO 时间统一显示成 "2026-11-27 16:44:02"；T 不再以难看的字母出现在中文界面（幂等）
+const fmtTs=v=>{const s=String(v??'').trim();const m=s.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})/);return m?m[1]+' '+m[2]:s;};
+const esc=s=>String(fmtTs(s)).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 时间部分淡色显示，便于和日期区分
+const tsHtml=v=>{const s=fmtTs(v),m=s.match(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/);return m?esc(m[1])+' <span class="ts-time">'+esc(m[2])+'</span>':esc(s);};
+const isForecastRow=r=>{const st=r&&(r.so_type??r.source_type);return String(st)==='2';};
+const isPackMissing=r=>!!(r&&r.spec_source&&/未匹配包装工时/.test(String(r.spec_source))&&String(r.pack_type||'').indexOf('包装班')>=0);
+function rowClass(r){const c=[];
+ if(isForecastRow(r))c.push('forecast-row');
+ if(isPackMissing(r))c.push('pack-missing');
+ if(Number(r&&r.over_cap)===1)c.push('pack-over');
+ if(r&&r.warn)c.push('pack-alert');
+ if(Number(r&&r.late)===1||Number(r&&r.late_start)===1)c.push('pack-hot');
+ if(Number(r&&r.adjust)===1&&!(r&&r.warn))c.push('pack-warn');
+ if(r&&r.status==='SHORT')c.push('pivot-short');
+ return c.join(' ');}
+function table(cols,rows,titles,fmt){if(!rows||!rows.length)return '<p class="mut">无数据</p>';
+ // titles 可选：{字段名:'中文表头'}。传入时用字段名取值、中文名做表头；不传则原样（兼容旧调用）。
+ // fmt 可选：{字段名:(值,行)=>HTML}，用于负荷率等自定义单元格。
+ const heads=cols.map(c=>(titles&&titles[c])||c);
+ return '<table><thead><tr>'+heads.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+
+ rows.map(r=>'<tr class="'+rowClass(r)+'">'+cols.map(c=>'<td>'+(fmt&&fmt[c]?fmt[c](r[c],r):esc(r[c]))+'</td>').join('')+'</tr>').join('')+'</tbody></table>';}
+function msg(s){$('msg').textContent=s;}
+/* 阶段 86：按钮的「已生成」下拉菜单（复用 .ctx-menu 样式，独立于右键菜单） */
+function showActionMenu(btn,items){
+ document.querySelectorAll('.row-action-menu').forEach(m=>m.remove());
+ const m=document.createElement('div');m.className='ctx-menu row-action-menu';m.style.display='block';
+ m.innerHTML=items.map((it,i)=>'<div data-i="'+i+'">'+esc(it.label)+'</div>').join('');
+ const r=btn.getBoundingClientRect();
+ m.style.left=Math.max(4,Math.min(r.left,window.innerWidth-250))+'px';
+ m.style.top=Math.max(4,Math.min(r.bottom+4,window.innerHeight-(items.length*32+14)))+'px';
+ document.body.appendChild(m);
+ m.addEventListener('click',e=>{const d=e.target.closest('[data-i]');if(!d)return;
+  const it=items[+d.dataset.i];m.remove();if(it&&it.onClick)it.onClick();});
+ setTimeout(()=>{const close=e=>{if(!m.contains(e.target)){m.remove();document.removeEventListener('click',close);}};
+  document.addEventListener('click',close);},0);
+}
+function mrpDoneMenu(btn,mid,batch,runId){showActionMenu(btn,[
+ {label:'重新生成',onClick:()=>runMrpFor(mid,batch)},
+ {label:'查看MRP',onClick:()=>{showSheet(2);viewMrpFor(runId);}}]);}
+function apsDoneMenu(btn,mrpId,apsId){showActionMenu(btn,[
+ {label:'重新生成',onClick:()=>runApsFor(mrpId)},
+ {label:'查看APS',onClick:()=>{showSheet(3);viewApsFor(apsId);}}]);}
+/* 地铁站点图：8 个站点映射到 3 个 Sheet，切标签时站点/轨道同步变色 */
+const FLOW_STATION_SHEET=[1,1,1,2,2,3,3,3,4];
+const FLOW_SEGMENT=[[6.25,35.4],[35.4,55.6],[55.6,84.7],[84.7,93.75]];
+function showSheet(n){
+ document.querySelectorAll('.sheets button').forEach(b=>b.classList.toggle('on',+b.dataset.sheet===n));
+ document.querySelectorAll('.sheet').forEach(s=>s.classList.toggle('on',+s.dataset.sheet===n));
+ document.querySelectorAll('.station').forEach((s,i)=>{
+  const k=FLOW_STATION_SHEET[i];
+  s.classList.toggle('on',k===n);s.classList.toggle('done',k<n);
+ });
+ const [a,b]=FLOW_SEGMENT[n-1]||FLOW_SEGMENT[0];
+ $('flowTrack').style.background='linear-gradient(to right,var(--line) 0%,var(--line) '+a+'%,var(--pri) '+a+'%,var(--pri) '+b+'%,var(--line) '+b+'%,var(--line) 100%)';
+ // 页签跟随步骤：第1步订单信息 / 第2步MRP明细 / 第3步APS任务
+ const allow={1:['order','pack','load','shortage'],2:['mrp','bom','issue','load','shortage'],
+              3:['aps','gantt','issue','load','shortage'],4:['dispatch']}[n]||['order'];
+ setNav(activeNav);
+ if(!allow.includes(activeNav))tab(allow[0]);
+}
+const SNAP_LABELS={demand:'历史需求快照',bom:'BOM 结构',material:'物料主数据',stock_view:'库存视图(旧)',stock_balance:'库存结存(扣库基准)',stock_uwm:'UWM 库存',
+ route_product:'产品工艺路线',route_line:'路线明细',route_op:'工序路线',equip_op:'设备工序',equipment:'设备台账',
+ op_cell:'工序-工作单元',work_cell:'工作单元',work_center:'工作中心',location:'区域',calendar:'工作日历',mold:'模具',
+ line_report:'工艺视图(冲次/焊点/配员)',goodsflow:'货流方式(BZFS)',pack_work:'包装基础工时'};
+async function snapshot(){const d=await api('/api/snapshot');
+ const m=d.meta||{}, c=d.counts||{}, a=d.auto_sync||{};
+ $('snap').innerHTML='快照 '+tsHtml(m.snapshot_at||'未同步')+' · 需求 '+(c.demand??0)+' · BOM '+(c.bom??0)+' · 工序工位 '+(c.op_cell??0)+(a.enabled?' · 每日自动 '+esc(a.time):'');
+ const rows=Object.keys(c).map(k=>'<tr><td>'+esc(SNAP_LABELS[k]||k)+'</td><td style="text-align:right;font-weight:600">'+(c[k]??0)+' 行</td></tr>').join('');
+ const src=m.snapshot_mes||d.mes?.url||'—';
+ $('snapPop').innerHTML='<h4>本次同步的数据（MES 只读快照）</h4><div class="meta">'
+  +'同步时间：<b>'+tsHtml(m.snapshot_at||'未同步')+'</b><br>'
+  +'库存时点：<b>'+tsHtml(m.stock_synced_at||'未随提取刷新')+'</b>'
+  +(m.stock_sync_source?'（'+esc(m.stock_sync_source)+'）':'')+'<br>'
+  +'数据来源：<b>'+esc(src)+'</b>'+(m.snapshot_mes&&d.mes&&m.snapshot_mes!==d.mes.url?'<br><span class="late">注意：当前配置的服务器与快照来源不一致，请重新同步</span>':'')+'<br>'
+  +'需求范围：'+esc(m.demand_range||'—')+'　字段版本：'+esc(fmtTs(m.mapping_at||'—'))+'</div>'
+  +'<div class="meta" style="margin-top:8px"><b>每日自动同步</b>：'
+  +(a.enabled?'<span class="done">已开启</span>':'<span class="late">已关闭</span>')
+  +' · 每天 '+esc(a.time||'02:00')+' · 范围 '+esc(a.range||((a.start||'')+'~'+(a.end||''))||'沿用上次同步')
+  +'<br>自动同步上次：'+esc(a.last_status==='ok'?fmtTs(a.last_at):(a.last_status==='error'?'失败 '+fmtTs(a.last_at):'尚未执行'))
+  +' · 下次：'+esc(a.next_at||'—')
+  +(a.enabled&&!a.clear_demand_batches?'<br><span class="mut">自动同步<b>不清空</b>已提取订单/MRP/APS；手动【重新同步】仍会清空需求批次。</span>':'')
+  +'</div>'
+  +'<div class="mech"><b>同步机制</b>：点【重新同步】或每日自动同步时，服务端从 MES Oracle <b>只读</b>查询上表数据，'
+  +'整表覆盖本机 SQLite 快照；<b>MRP / APS 不连 MES</b>，只用这份快照在本地内存计算。'
+  +'手动同步会更新快照与需求批次（旧批次会清空，需重新【提取订单】）；每日自动同步默认只刷新快照，保留已提取批次。'
+  +'<b>【提取订单】会在读完订单后额外只读刷新库存表</b>，让订单完工数量与库存取数时点一致，避免台账对不上。'
+  +'不写 MES、不删 MRP/APS 结果与配置。日期范围决定同步哪些需求；字段版本是同步时采用的字段映射口径，改映射后需重新同步才生效。</div>'
+  +'<table><thead><tr><th>数据表</th><th style="text-align:right">行数</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ if(d.mes)$('serverAddr').textContent='MES '+esc(d.mes.url)+' · '+esc(d.mes.user)+' · 只读';
+ return d;
+}
+async function sync(){
+ const btn=$('syncBtn');btn.disabled=true;const t0=Date.now();
+ const tick=setInterval(()=>{btn.textContent='同步中… '+((Date.now()-t0)/1000).toFixed(0)+'s';},1000);
+ btn.textContent='同步中… 0s';msg('正在从 MES 只读同步快照，约 20 秒，请勿刷新页面…');
+ try{
+  const j=await apiX('/api/sync',{method:'POST'});
+  await snapshot();
+  const secs=((Date.now()-t0)/1000).toFixed(1);
+  const warn=(j.failed&&j.failed.length)?' ⚠ 部分表失败：'+j.failed.join('；'):'';
+  msg('同步完成（'+secs+'秒）：'+fmtTs(j.snapshot_at)+' · 来源 '+j.mes+' · 共 '+(Object.values(j.counts||{}).reduce((a,b)=>a+b,0))+' 行。已清空需求批次，请重新【提取订单】。'+warn);
+ }catch(e){msg('同步失败：'+e.message+'（快照未更新，请核对服务器地址/网络后重试）');}
+ finally{clearInterval(tick);btn.disabled=false;btn.textContent='重新同步 MES 快照';}
+}
+ async function fillRuns(){await loadSchemes();await renderMrpList();await renderApsList();await renderBatches();}
+function sortByCreatedDesc(rows){
+ return (rows||[]).slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||
+  String(b.batch||b.run_id||'').localeCompare(String(a.batch||a.run_id||'')));}
+/* 需求批次 / MRP 批次 / APS 方案三个列表统一分页：每页最多 5 条 */
+const LIST_PAGE_SIZE=5;
+const listPageState={batch:1,mrp:1,aps:1};
+function listPager(key,total){
+ const size=LIST_PAGE_SIZE,pages=Math.max(1,Math.ceil((total||0)/size));
+ const p=Math.min(Math.max(1,listPageState[key]||1),pages);listPageState[key]=p;
+ const from=(p-1)*size,to=Math.min(total,from+size);
+ const nav='<div class="list-pager"><span class="mut">共 '+total+' 条 · 第 '+p+' / '+pages+' 页'+(total?'（显示 '+(from+1)+'–'+to+'）':'')+'</span>'
+  +(pages>1?'<button class="ghost" '+(p<=1?'disabled':'')+' onclick="gotoListPage(\''+key+'\','+(p-1)+')">上一页</button>'
+   +'<button class="ghost" '+(p>=pages?'disabled':'')+' onclick="gotoListPage(\''+key+'\','+(p+1)+')">下一页</button>':'')+'</div>';
+ return {from:from,to:to,nav:nav};}
+function gotoListPage(key,p){listPageState[key]=p;
+ if(key==='batch')renderBatches(true);else if(key==='mrp')renderMrpList();else if(key==='aps')renderApsList();}
+async function renderMrpList(){
+ const d=sortByCreatedDesc(await api('/api/mrp/runs'));
+ const apsByMrp={};
+ try{sortByCreatedDesc(await api('/api/aps/runs')).forEach(r=>{
+  if(r.mrp_run_id&&!apsByMrp[r.mrp_run_id])apsByMrp[r.mrp_run_id]=r.run_id;});}catch(e){}
+ if(!d.length){$('mrpBox').innerHTML='<p class="mut">暂无 MRP 结果。在第 1 步批次行点【生成 MRP】开始计算。</p>';
+  $('mrpBar').innerHTML='<b class="mut">还没有 MRP 结果。</b>';return;}
+ const cols=['run_id','created_at','demand_count','detail_count','issue_count','importers'];
+ const titles={run_id:'MRP 批次号',created_at:'计算时间',demand_count:'需求行',detail_count:'明细条',issue_count:'异常条',importers:'导入人'};
+ let h='<table><thead><tr>'+cols.map(c=>'<th>'+titles[c]+'</th>').join('')+'<th>来源需求批次</th><th>操作</th></tr></thead><tbody>';
+ const pg=listPager('mrp',d.length);
+ d.slice(pg.from,pg.to).forEach(r=>{h+='<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+
+  '<td>'+esc((r.mid||'').slice(0,18))+'</td><td>'+
+  '<button class="ghost" onclick="viewMrpFor(\''+esc(r.run_id)+'\')">看明细</button> '+
+  '<button class="ghost" onclick="viewMrpPivot(\''+esc(r.run_id)+'\')">二维汇总</button> '+
+  '<button class="ghost" onclick="viewBomFor(\''+esc(r.run_id)+'\')">BOM 视图</button> '+
+  (apsByMrp[r.run_id]
+   ? '<button class="gen-done" onclick="apsDoneMenu(this,\''+esc(r.run_id)+'\',\''+esc(apsByMrp[r.run_id])+'\')">已生成APS</button> '
+   : '<button onclick="runApsFor(\''+esc(r.run_id)+'\')">生成 APS</button> ')+
+  '<button class="ghost" onclick="auditMrpFor(\''+esc(r.run_id)+'\')">校验</button> '+
+  '<button class="danger" onclick="delMrpFor(\''+esc(r.run_id)+'\')">删除</button></td></tr>';});
+ h+='</tbody></table>'+pg.nav;$('mrpBox').innerHTML=h;
+ $('mrpBar').innerHTML='<b class="done">✓ 共 '+d.length+' 个 MRP 结果批次</b> · 每行可看明细、二维汇总、BOM 视图、生成/重算 APS、校验或删除（绿色【已生成APS】再点可选）'+
+  (apsSchemes.length?' <span style="float:right">出勤方案 <select id="apsSchemeSel" onchange="apsScheme=this.value" style="padding:3px 6px">'+apsSchemes.map(x=>'<option value="'+esc(x)+'" '+(x===apsScheme?'selected':'')+'>'+esc(apsSchemeLabels[x]||x)+'</option>').join('')+'</select> <span class="mut">（生成 APS 时按此方案出勤）</span></span>':'');}
+async function renderApsList(){
+ const d=sortByCreatedDesc(await api('/api/aps/runs'));
+ if(!d.length){$('apsBox').innerHTML='<p class="mut">暂无 APS 方案。在第 2 步 MRP 批次行点【生成 APS】排程。</p>';
+  $('apsBar').innerHTML='<b class="mut">还没有 APS 方案。</b>';return;}
+ const cols=['run_id','created_at','mrp_run_id','task_count','issue_count'];
+ const titles={run_id:'APS 方案号',created_at:'排程时间',mrp_run_id:'来源 MRP 批次',task_count:'工序任务',issue_count:'提示'};
+ let h='<table><thead><tr>'+cols.map(c=>'<th>'+titles[c]+'</th>').join('')+'<th>操作</th></tr></thead><tbody>';
+ const pg=listPager('aps',d.length);
+ d.slice(pg.from,pg.to).forEach(r=>{h+='<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'<td>'+
+  '<button class="ghost" onclick="viewApsFor(\''+esc(r.run_id)+'\')">看任务</button> '+
+  '<button class="ghost" onclick="viewGanttFor(\''+esc(r.run_id)+'\')">甘特图</button> '+
+  '<button class="danger" onclick="delApsFor(\''+esc(r.run_id)+'\')">删除</button></td></tr>';});
+ h+='</tbody></table>'+pg.nav;$('apsBox').innerHTML=h;
+ $('apsBar').innerHTML='<b class="done">✓ 共 '+d.length+' 个 APS 方案</b> · 每行可看任务、甘特图或删除';}
+const DATE_FIELD_META={pickup:{label:'取货',col:'DGETDATE',desc:'发货出厂'},arrival:{label:'到货',col:'DARRIVEDATE',desc:'到达客户'}};
+function dateFieldChanged(){
+ const v=$('dateField').value,m=DATE_FIELD_META[v]||DATE_FIELD_META.pickup;
+ $('lblFrom').textContent=m.label+'开始';$('lblTo').textContent=m.label+'结束';
+ $('dateHint').textContent='按'+m.desc+'日期 '+m.col+' 范围从 MES 只读取：正式订单(SO_MRP) + 最新预示(SO_PRESOMAIN 各制单人最新一批)';}
+async function renderBatches(keepBar){
+ const bs=sortByCreatedDesc(await api('/api/demand/batches'));
+ const mrpByMid={};
+ try{sortByCreatedDesc(await api('/api/mrp/runs')).forEach(r=>{
+  if(r.mid&&!mrpByMid[r.mid])mrpByMid[r.mid]=r.run_id;});}catch(e){}
+ if(!bs.length){$('batchBox').innerHTML='<p class="mut">暂无批次。选好日期后点【提取订单】。</p>';
+  $('demandBar').innerHTML='<b class="mut">还没提取。点【提取订单】生成批次。</b>';return;}
+ const cols=['batch','created_at','date_field','date_from','date_to','actual_range','order_lines','forecast_lines','total_lines','net_qty'];
+ const titles={batch:'批次号',created_at:'提取时间',date_field:'日期口径',date_from:'设定起',date_to:'设定止',actual_range:'实际数据',order_lines:'正式订单',forecast_lines:'最新预示',total_lines:'合计行',net_qty:'净需求数量'};
+ let h='<table><thead><tr>'+cols.map(c=>'<th>'+titles[c]+'</th>').join('')+'<th>操作</th></tr></thead><tbody>';
+ const pg=listPager('batch',bs.length);
+ bs.slice(pg.from,pg.to).forEach(b=>{
+  // 设定范围（用户选的）与实际数据范围分开显示；老批次无设定值时回退到实际值
+  const rf=b.req_date_from||b.date_from||'', rt=b.req_date_to||b.date_to||'';
+  const af=b.date_from||'', at=b.date_to||'';
+  const same=(!rf||rf===af)&&(!rt||rt===at);
+  const row=Object.assign({},b,{date_from:rf,date_to:rt,
+   actual_range:same?'—':(af||'—')+' ~ '+(at||'—'),
+   date_field:(DATE_FIELD_META[b.date_field||'pickup']||DATE_FIELD_META.pickup).label});
+  h+='<tr>'+cols.map(c=>'<td>'+esc(row[c])+'</td>').join('')+
+  '<td><button class="ghost" onclick="viewBatchLines(\''+esc(b.mid)+'\',\''+esc(b.batch)+'\')">查看订单</button> '+
+  '<button class="ghost" onclick="viewPackFor(\''+esc(b.mid)+'\',\''+esc(b.batch)+'\')">包装计划</button> '+
+  (mrpByMid[b.mid]
+   ? '<button class="gen-done" onclick="mrpDoneMenu(this,\''+esc(b.mid)+'\',\''+esc(b.batch)+'\',\''+esc(mrpByMid[b.mid])+'\')">已生成MRP</button> '
+   : '<button onclick="runMrpFor(\''+esc(b.mid)+'\',\''+esc(b.batch)+'\')">生成 MRP</button> ')+
+  '<button class="danger" onclick="delBatch(\''+esc(b.mid)+'\',\''+esc(b.batch)+'\')">删除</button></td></tr>';});
+ h+='</tbody></table>'+pg.nav;$('batchBox').innerHTML=h;
+ if(!keepBar)$('demandBar').innerHTML='<b class="done">✓ 已提取 '+bs.length+' 个需求批次</b> · 点批次行的【生成 MRP】开始计算；绿色的【已生成MRP】再点可选「重新生成 / 查看MRP」';}
+/* 第一步独立包装计划：客户+仕向地+物料 → BZFS → 线边出货 / 包装班包装；不进 MRP/APS */
+let packCtx={rows:[],q:'',run:'',filter:'ALL'};
+const pn=v=>Number(v||0).toLocaleString('zh-CN',{maximumFractionDigits:2});
+const PACK_COLS=['so_code','so_type_text','inv_code','inv_name','pack_child_code','pack_child_name','sxd_name','pack_type','pack_mode','due_date','latest_finish','latest_start','order_qty','done_qty','pack_qty','spec_sph','spec_py','need_people','hours','plan_start','plan_end','late','late_start','child_stock_qty','child_short_qty','pack_delay','adjust','over_cap','resource','spec_source','note','warn'];
+const PACK_TITLES={so_code:'发行号',so_type_text:'订单类型',inv_code:'物料编码',inv_name:'零件号',pack_child_code:'包装子件编码',pack_child_name:'包装子件名称',sxd_name:'仕向地',pack_type:'包装类型',pack_mode:'包装方式',due_date:'物流取货日期',latest_finish:'最迟完工(N-2)',latest_start:'最迟启动生产',order_qty:'订单数量',done_qty:'已完工数量',pack_qty:'待包装',spec_sph:'工时(分/件)',spec_py:'标准配员',need_people:'占用人数',hours:'工时合计(时)',plan_start:'计划开工',plan_end:'计划完工',late:'超期',late_start:'晚于最迟',child_stock_qty:'分件可用',child_short_qty:'分件缺口',pack_delay:'计划延后',adjust:'让位调整',over_cap:'超配员',resource:'包装资源',spec_source:'工时来源',note:'说明',warn:'预警'};
+const PACK_FMT={
+ warn:(v)=>v?'<span class="warn-chip'+((/晚于最迟|错过|超期/.test(String(v)))?' hot':'')+'">'+esc(v)+'</span>':'',
+ latest_start:(v,r)=>Number(r&&r.late_start)===1?'<span class="warn-badge hot">'+esc(v)+'</span>':esc(v||''),
+ late_start:(v)=>Number(v)===1?'<span class="warn-badge hot">是</span>':esc(v||''),
+ child_short_qty:(v)=>Number(v)>0?'<span class="warn-badge">'+esc(v)+'</span>':esc(v||''),
+ pack_delay:(v)=>Number(v)===1?'<span class="warn-badge">是</span>':esc(v||''),
+ adjust:(v)=>Number(v)===1?'<span class="warn-badge">'+esc(v)+'</span>':esc(v||'')
+};
+let packCap={shift_hours:8,shift_mode:'SINGLE',std_manning:10,start_time:'08:00',enabled:true,exclude_forecast:true,modes:[],by_mode:{}};
+const packModes=()=>packCap.modes&&packCap.modes.length?packCap.modes:['国内包装','海外包装','涂装包装'];
+const packTypeKey=r=>{const t=String(r&&r.pack_type||'');return t.indexOf('包装班')>=0?'PACK':t.indexOf('线边')>=0?'LINE':t.indexOf('未匹配')>=0?'NONE':'OTHER';};
+const PACK_FILTERS=[['ALL','全部'],['PACK','包装班包装'],['LINE','线边出货'],['NONE','未匹配货流'],['MISS','只看缺工时'],['LATE','只看超期'],['LATESTART','晚于最迟开工'],['SHORT','分件不足'],['OVER','只看超配员']];
+function packStatsHtml(rows){
+ const modes=packModes();
+ const groups=modes.map(m=>[m,m,true]).concat([['LINE','线边出货',false],['NONE','未匹配货流',false]]);
+ return '<div class="pack-stats">'+groups.map(([k,name,isMode])=>{
+  const rs=rows.filter(r=>isMode?r.pack_mode===k:packTypeKey(r)===k);
+  const qty=rs.reduce((a,r)=>a+Number(r.pack_qty||0),0);
+  const hours=rs.reduce((a,r)=>a+Number(r.hours||0),0);
+  const miss=rs.filter(isPackMissing).length, fc=rs.filter(isForecastRow).length;
+  const late=rs.filter(r=>Number(r.late)===1).length, over=rs.filter(r=>Number(r.over_cap)===1).length;
+  const lateStart=rs.filter(r=>Number(r.late_start)===1).length, short=rs.filter(r=>Number(r.child_short_qty)>0).length;
+  const mc=(packCap.by_mode&&packCap.by_mode[k])||{};
+  return '<div class="pack-stat'+((isMode&&(miss||late||over||lateStart||short))?' warnstat':'')+'"><div class="mut">'+esc(name)+'</div>'+
+   '<b>'+rs.length+'</b> 行 · 待包装 <b>'+pn(qty)+'</b>'+
+   '<div class="mut">工时 '+pn(hours)+' 时 · 预示 <b>'+fc+'</b> 行'+
+   (isMode?' · 缺工时 <span class="late">'+miss+'</span> · 超期 <span class="late">'+late+'</span> · 晚于最迟 <span class="late">'+lateStart+'</span> · 分件缺 <span class="late">'+short+'</span> · 超配员 <span class="late">'+over+'</span>':'')+'</div>'+
+   (isMode?'<div class="mut">配员上限 '+esc(mc.std_manning??'—')+' 人 · '+esc(mc.shift_hours??'—')+' 时/班</div>':'')+'</div>';
+ }).join('')+'</div>';
+}
+function nextDayIso(s){const a=String(s).split('-').map(Number);return new Date(Date.UTC(a[0],a[1]-1,a[2]+1)).toISOString().slice(0,10);}
+function fmtDayRanges(v){
+ if(!v)return '';
+ if(typeof v==='string')return v;
+ const a=(v||[]).slice().sort();if(!a.length)return '';
+ const out=[];let s=a[0],p=a[0];
+ for(let i=1;i<a.length;i++){const n=a[i];if(n===nextDayIso(p)){p=n;continue;}out.push(s===p?s:s+'~'+p);s=p=n;}
+ out.push(s===p?s:s+'~'+p);return out.join(', ');
+}
+function packCapHtml(){
+ const c=packCap,modes=packModes(),gc=c.calendar||{},gm=(gc.mode||'WEEKLY');
+ const globalCard='<div class="pack-stat" style="flex:1 1 100%"><div class="row"><b>总出勤日历（全厂默认）</b>'+
+  '<span class="mut">全厂节假日/补班对所有班组生效，班组可在此基础上单独调整</span></div>'+
+  '<div class="row" style="margin-top:5px;align-items:center">'+
+  '<label>规则 <select id="gcalMode" onchange="gcalModeChanged()">'+
+  '<option value="WEEKLY"'+(gm==='WEEKLY'?' selected':'')+'>按每周</option>'+
+  '<option value="MONTHLY"'+(gm==='MONTHLY'?' selected':'')+'>按每月日期</option></select></label>'+
+  '<span id="gcalWeekly" style="'+(gm==='MONTHLY'?'display:none':'')+'">'+
+  '<label>每周出勤(天) <input id="gcalDays" type="number" min="1" max="7" step="1" style="width:56px" value="'+esc(gc.workdays_per_week||6)+'"></label>'+
+  '<span class="mut">（6=单休 / 5=双休 / 7=无休）</span></span>'+
+  '<span id="gcalMonthly" style="'+(gm==='MONTHLY'?'':'display:none')+'">'+
+  '<label>每月出勤日 <input id="gcalDates" style="width:190px" placeholder="如 1-6,8-13,15-20,22-27" value="'+esc((gc.monthly_dates||[]).join(','))+'"></label></span>'+
+  '</div><div class="row" style="margin-top:5px">'+
+  '<label>全厂放假日 <input id="gcalHolidays" style="width:290px" placeholder="如 2026-10-01~2026-10-08, 2027-01-01" value="'+esc(fmtDayRanges(gc.holidays))+'"></label>'+
+  '<label>全厂补班日 <input id="gcalMakeups" style="width:230px" placeholder="如 2026-10-11, 2027-01-04" value="'+esc(fmtDayRanges(gc.makeups))+'"></label>'+
+  '</div></div>';
+ const cards=modes.map((m,i)=>{
+  const x=(c.by_mode&&c.by_mode[m])||c;
+  const xc=x.calendar||{},follow=xc.follow_global===true;
+  const mode=follow?'INHERIT':(xc.mode||'WEEKLY');
+  const teamOpts=(c.teams||[]).map(t=>'<option value="'+esc(t.name)+'" '+(x.team===t.name?'selected':'')+'>'+esc(t.name)+(t.shop?'（'+esc(t.shop)+'）':'')+'</option>').join('');
+  return '<div class="pack-stat" style="flex:1 1 330px"><div class="row"><b>'+esc(m)+'</b>'+
+   '<label><input id="capOn'+i+'" type="checkbox" '+(x.enabled!==false?'checked':'')+'> 参与排产</label></div>'+
+   '<div class="row" style="margin-top:5px">'+
+   '<label style="flex:1">关联班组 <select id="capTeam'+i+'" style="width:200px" title="关联后读取该班次的上下班/休息段、按日期段切单双班与出勤日历；留空则用下方独立时段">'+
+   '<option value="">（不关联，用独立时段）</option>'+teamOpts+'</select></label></div>'+
+   '<div class="row" style="margin-top:5px">'+
+   '<label>出勤(时) <input id="capH'+i+'" type="number" min="0.5" max="24" step="0.5" style="width:70px" value="'+esc(x.shift_hours)+'"></label>'+
+   '<label>班次 <select id="capM'+i+'"><option value="SINGLE"'+(x.shift_mode==='SINGLE'?' selected':'')+'>单班</option>'+
+   '<option value="DOUBLE"'+(x.shift_mode==='DOUBLE'?' selected':'')+'>双班</option></select></label>'+
+   '<label>配员(人) <input id="capP'+i+'" type="number" min="1" max="500" step="1" style="width:70px" value="'+esc(x.std_manning)+'"></label>'+
+   '<label>上班 <input id="capS'+i+'" style="width:62px" value="'+esc(x.start_time||'08:00')+'"></label>'+
+   '</div>'+
+   '<div class="row" style="margin-top:5px;align-items:center">'+
+   '<label>出勤日历 <select id="calMode'+i+'" onchange="calModeChanged('+i+')">'+
+   '<option value="INHERIT"'+(mode==='INHERIT'?' selected':'')+'>跟随总日历</option>'+
+   '<option value="WEEKLY"'+(mode==='WEEKLY'?' selected':'')+'>单独按每周</option>'+
+   '<option value="MONTHLY"'+(mode==='MONTHLY'?' selected':'')+'>单独按每月日期</option></select></label>'+
+   '<span id="calWeekly'+i+'" style="'+(mode!=='WEEKLY'?'display:none':'')+'">'+
+   '<label>每周出勤(天) <input id="calDays'+i+'" type="number" min="1" max="7" step="1" style="width:56px" value="'+esc(xc.workdays_per_week||6)+'"></label></span>'+
+   '<span id="calMonthly'+i+'" style="'+(mode==='MONTHLY'?'':'display:none')+'">'+
+   '<label>每月出勤日 <input id="calDates'+i+'" style="width:150px" placeholder="如 1-6,8-13" value="'+esc((xc.monthly_dates||[]).join(','))+'"></label></span>'+
+   '</div><div class="row" style="margin-top:5px">'+
+   '<label>本组额外放假 <input id="calHol'+i+'" style="width:170px" placeholder="如 2026-11-26" value="'+esc(fmtDayRanges((x.calendar_raw||{}).holidays))+'"></label>'+
+   '<label>本组额外补班 <input id="calMk'+i+'" style="width:170px" placeholder="如 2026-10-03" value="'+esc(fmtDayRanges((x.calendar_raw||{}).makeups))+'"></label>'+
+   '</div></div>';}).join('');
+ return '<div class="card" style="padding:10px;margin:8px 0"><div class="row"><b>包装班产能约束（按包装方式分开）</b>'+
+  '<span class="mut">公开参数，无需后台密码；三条线各自独立人力池与出勤窗口，改完点【保存并重算】</span></div>'+
+  '<div class="pack-stats">'+globalCard+cards+'</div>'+
+  '<div class="row" style="margin-top:6px">'+
+  '<label><input id="capExForecast" type="checkbox" '+(c.exclude_forecast?'checked':'')+'> 包装计划不计算预示订单</label>'+
+  '<label title="通用参数：包装最迟完工与 MRP 取货日期口径都按它倒推">包装完工提前期（通用） <input id="capFinishAhead" type="number" min="0" max="30" step="1" style="width:56px" value="'+(c.finish_ahead_days??2)+'"> 天（N-2）</label>'+
+  '<button onclick="savePackCap()">保存并重算</button><span id="capMsg" class="mut"></span></div>'+
+  '<div class="row" style="margin-top:6px">'+
+  '<label title="阶段94：顶层成品计划开工 = 交期 − 未发数量×单件工时（默认工艺路线各工序节拍秒/件之和）"><input id="capTopWorktime" type="checkbox" '+(c.mrp_top_worktime!==false?'checked':'')+'> MRP 顶层按数量×工时倒推开工</label>'+
+  '<label title="每班工作小时：折算天数 = 数量×单件秒÷3600÷每班小时">每班小时 <input id="capTopHours" type="number" min="0.5" max="24" step="0.5" style="width:56px" value="'+(c.top_workday_hours??8)+'"></label>'+
+  '<label title="异常节拍保护：折算开工提前天数上限">工时折算上限 <input id="capTopMax" type="number" min="0" max="365" step="1" style="width:60px" value="'+(c.top_worktime_max_days??365)+'"> 天</label>'+
+  '<span class="mut">单件工时取默认工艺路线各工序节拍(秒/件)之和；无节拍件回退固定提前期</span></div>'+
+  '<div class="mut" style="margin-top:4px">每组约束：同一时刻在岗人数 ≤ 该方式标准配员；每日可用出勤小时 × 班次；<b>三组互不挤占</b>。组内仍<b>正式订单先排、预示后补</b>。'+
+  '<b>关联班组（推荐）</b>：选了班组后，计划开工/完工直接读该班组在出勤日历里维护的<b>班次上下班与休息段、按日期段切单双班、出勤日（节假日/补班）</b>；下方独立的出勤(时)/班次/上班/日历仅在未关联班组时生效。'+
+  '<b>日历口径</b>：班组默认跟随总日历；需要不同作息时改成单独按周/按月。节假日写完整日期，支持跨月跨年区间（如 2026-12-28~2027-01-03）。'+
+  '优先级：<b>班组补班 &gt; 班组放假 &gt; 总日历补班 &gt; 总日历放假 &gt; 周/月规则</b>；休息日不排产，负荷率分母按该组实际出勤日数计算。</div></div>';
+}
+function gcalModeChanged(){
+ const m=$('gcalMode').value;
+ $('gcalWeekly').style.display=m==='WEEKLY'?'':'none';
+ $('gcalMonthly').style.display=m==='MONTHLY'?'':'none';
+}
+function calModeChanged(i){
+ const m=$('calMode'+i).value;
+ $('calWeekly'+i).style.display=m==='WEEKLY'?'':'none';
+ $('calMonthly'+i).style.display=m==='MONTHLY'?'':'none';
+}
+async function savePackCap(){
+ const gm=$('gcalMode').value;
+ const calendar={mode:gm,holidays:$('gcalHolidays').value,makeups:$('gcalMakeups').value};
+ if(gm==='WEEKLY')calendar.workdays_per_week=Number($('gcalDays').value);
+ else calendar.monthly_dates=$('gcalDates').value;
+ const by_mode={};
+ packModes().forEach((m,i)=>{
+  const sel=$('calMode'+i).value;
+  const cal={follow_global:sel==='INHERIT',holidays:$('calHol'+i).value,makeups:$('calMk'+i).value};
+  if(sel==='WEEKLY'){cal.mode='WEEKLY';cal.workdays_per_week=Number($('calDays'+i).value);}
+  if(sel==='MONTHLY'){cal.mode='MONTHLY';cal.monthly_dates=$('calDates'+i).value;}
+  by_mode[m]={enabled:!!$('capOn'+i).checked,
+   team:($('capTeam'+i)||{value:''}).value.trim(),
+   shift_hours:Number($('capH'+i).value),shift_mode:$('capM'+i).value,
+   std_manning:Number($('capP'+i).value),start_time:$('capS'+i).value,calendar:cal};});
+ const body={calendar:calendar,by_mode:by_mode,exclude_forecast:!!$('capExForecast').checked,
+   finish_ahead_days:Number($('capFinishAhead').value),
+   mrp_top_worktime:!!$('capTopWorktime').checked,
+   top_workday_hours:Number(($('capTopHours')||{value:8}).value),
+   top_worktime_max_days:Number(($('capTopMax')||{value:365}).value)};
+ try{const d=await api('/api/packaging/capacity',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  $('capMsg').textContent='已保存 ✓';
+  packCap=Object.assign(packCap,d.capacity||{});
+  await viewPackFor(cur.mid,cur.batch,true);
+ }catch(e){$('capMsg').textContent=esc(e.message||e);}
+}
+function packFilterHtml(){
+ const modes=packModes();
+ const list=[['ALL','全部']].concat(modes.map(m=>['MODE:'+m,m])).concat(PACK_FILTERS.slice(1));
+ return '<div class="row" style="margin:6px 0">'+list.map(([k,label])=>
+  '<button class="ghost pack-filter'+(packCtx.filter===k?' on':'')+'" onclick="packSetFilter(\''+k+'\')">'+label+'</button>').join('')+'</div>';
+}
+async function viewPackFor(mid,batch,force){
+ cur.mid=mid;cur.batch=batch;setNav('pack');
+ try{packCap=await api('/api/packaging/capacity');}catch(e){}
+ $('view').innerHTML='<p class="mut">包装计划生成中…</p>';
+ let run=null;
+ try{
+  if(force)run=await apiX('/api/packaging/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mid:mid})});
+  else{run=await api('/api/packaging/by-mid/'+encodeURIComponent(mid));
+   if(!run)run=await apiX('/api/packaging/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mid:mid})});}
+ }catch(e){$('view').innerHTML='<p class="fail">包装计划生成失败：'+esc(e.message||e)+'</p>';return;}
+ if(!run||!run.run_id){$('view').innerHTML='<p class="fail">未生成包装计划</p>';return;}
+ cur.pack=run.run_id;invalidateLoad();
+ const rows=await api('/api/packaging/'+encodeURIComponent(run.run_id)+'/tasks?limit=10000');
+ packCtx={rows:(rows||[]).map(r=>Object.assign({},r,{so_type_text:isForecastRow(r)?'预示':'正式'})),
+          q:packCtx.q||'',run:run.run_id,filter:packCtx.filter||'ALL'};
+ $('view').innerHTML='<p class="mut">包装方案 <b>'+esc(run.run_id)+'</b> · 需求批次 '+esc(batch||'')+' · 生成于 '+esc(run.created_at||'')+' · 共 '+packCtx.rows.length+' 行</p>'+
+  '<div class="bom-legend">第一步独立计算：<b>客户 + 仕向地 + 物料</b> 匹配 <b>HP_GOODSFLOW</b> → BZFS；<b>2=线边出货</b>（母件完工即出货，不再分装），<b>0/1/3=包装班包装</b>（装配/分装/全检）。'+
+  '待包装 = <b>订单数量 − 已完工数量(COMPLETE_QTY)</b>；包装工时/配员取包装工时表按仕向地匹配，未匹配按 BZFS 用国内/海外包装兜底。'+
+  '包装工时表 SPH = <b>单件耗用分钟数</b>，节拍 = SPH × 60 ÷ 配员（秒），产能 = 60 × 配员 ÷ SPH（件/时），工时合计 = 数量 × SPH ÷ 配员 ÷ 60（小时）。'+
+  '<b>包装班按国内包装 / 海外包装 / 涂装包装三条线分开排产</b>，各自独立人力池与出勤窗口，互不挤占；上方参数卡可按方式单独改人数。'+
+  '<b>关联班组</b>后计划开工/完工读该班组的班次时段（含休息段）、按日期段切单双班与出勤日历；<b>包装子件</b>：ZP 组装配件下钻 BOM 子件标识报工对象，其余为物料本身（包装工时始终取总成本身）。'+
+  '<b>最迟完工(N-2)</b> = <b>物流取货日期(DGETDATE)</b> − 参数天数（默认 2 天，如 12-09 物流取货 → 12-07 完工）；<b>最迟启动生产</b>按最迟完工日倒推包装出勤与节拍得出，计划开工晚于它即标「晚于最迟」。先正排找超期，再按「交期在前、分件齐套优先、最迟启动窗口内慢件提前/富余任务后延」重排；后交期但耗时长、最迟启动已逼近的任务也会前移，只有减少超期才保留调整。'+
+  '<b>分件缺口</b>按 MRP 同一结存口径（可用库存−安全库存）判断，不足则当日无法生产，包装计划延后，需在最迟启动前催料入库。'+
+  '<b>包装计划与 MRP 是两套独立逻辑（阶段94）</b>：本页所有参数只影响包装计划排程，<b>不再进入 MRP</b>。MRP 顶层成品交期 = 订单日期 − 提前期（取货−N天 / 到货−物流时间），计划开工 = 交期 − 未发数量×单件工时（默认工艺路线节拍秒/件之和，按每班小时折算天数）；各层子件 = 父件交期 − 物料表维护参数(UDA3)，逐层倒推，不再夹带任何包装量。'+
+  '<b>N-2 提前期与包装完工提前期为同一通用参数</b>（工作中心出勤日历另算）。MRP 顶层开工口径可在上方参数卡开关控制，规则与公式在【后台配置 → 工艺排产参数】的 PK.params 中修改。</div>'+
+  packCapHtml()+packStatsHtml(packCtx.rows)+packFilterHtml()+
+  '<div class="row" style="margin:8px 0"><input id="packSearch" style="width:360px" placeholder="搜索：发行号 / 物料 / 零件号 / 包装子件 / 客户 / 仕向地 / 订单类型 / 包装类型 / 包装方式" value="'+esc(packCtx.q)+'" oninput="packSearchChanged()">'+
+  '<button class="ghost" onclick="exportPackCsv()">导出 CSV</button>'+
+  '<button onclick="exportPackXlsx()">导出 Excel</button>'+
+  '<button class="ghost" onclick="viewPackFor(\''+esc(mid)+'\',\''+esc(batch)+'\',true)">按当前参数重新生成</button>'+
+  fullBtnHtml('packTable')+'<span id="packInfo" class="mut"></span></div>'+
+  '<div id="packTable" class="scroll">'+table(PACK_COLS,packCtx.rows,PACK_TITLES,PACK_FMT)+'</div>';
+ restoreTableFull();}
+function packFiltered(){const q=(packCtx.q||'').trim().toLowerCase(),f=packCtx.filter||'ALL';
+ return packCtx.rows.filter(r=>{
+  if(f==='MISS'&&!isPackMissing(r))return false;
+  if(f==='LATE'&&Number(r.late)!==1)return false;
+  if(f==='LATESTART'&&Number(r.late_start)!==1)return false;
+  if(f==='SHORT'&&!(Number(r.child_short_qty)>0))return false;
+  if(f==='OVER'&&Number(r.over_cap)!==1)return false;
+  if(f.indexOf('MODE:')===0){if(String(r.pack_mode||'')!==f.slice(5))return false;}
+  else if(f!=='ALL'&&f!=='MISS'&&f!=='LATE'&&f!=='LATESTART'&&f!=='SHORT'&&f!=='OVER'&&packTypeKey(r)!==f)return false;
+  return !q||PACK_COLS.some(c=>String(r[c]??'').toLowerCase().includes(q));});}
+function renderPackTable(){const rows=packFiltered(),box=$('packTable');
+ if(box)box.innerHTML=table(PACK_COLS,rows,PACK_TITLES,PACK_FMT);
+ const info=$('packInfo');if(info)info.textContent='可见 '+rows.length+' / '+packCtx.rows.length+' 行';}
+function packSearchChanged(){packCtx.q=$('packSearch').value;renderPackTable();}
+function packSetFilter(f){packCtx.filter=f;
+ document.querySelectorAll('.pack-filter').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick').indexOf("'"+f+"'")>=0));
+ renderPackTable();}
+function exportPackCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[PACK_COLS.map(c=>q(PACK_TITLES[c]||c)).join(',')];
+ packFiltered().forEach(r=>lines.push(PACK_COLS.map(c=>q(r[c])).join(',')));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='pack_'+String(packCtx.run||'').slice(0,16)+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportPackXlsx(){
+ const rows=packFiltered().map(r=>PACK_COLS.map(c=>r[c]));
+ const tc=PACK_COLS.map((c,i)=>['so_code','inv_code','pack_child_code'].indexOf(c)>=0?i:-1).filter(i=>i>=0);
+ dlXlsx(PACK_COLS.map(c=>PACK_TITLES[c]||c),rows,tc,'pack_'+String(packCtx.run||'').slice(0,16)+'.xlsx',packFiltered());}
+async function extractDemand(){
+ const btn=$('extractBtn'),t0=performance.now();btn.disabled=true;btn.textContent='提取中… 0s';
+ const tick=setInterval(()=>{btn.textContent='提取中… '+((performance.now()-t0)/1000).toFixed(0)+'s';},1000);
+ msg('正在从 MES 只读取数并同步刷新库存快照（约 10 秒，请勿刷新页面）…');
+ const ccodeVal=$('ccode').value.trim(),df=$('dateField').value,dm=DATE_FIELD_META[df]||DATE_FIELD_META.pickup;
+ $('demandBar').innerHTML=ccodeVal
+  ?'<b class="mut">⟳ 正在按正式需求批次 <b>'+esc(ccodeVal)+'</b> 原样提取（S0_MRP_SODETAILS 只读），请稍候…</b>'
+  :'<b class="mut">⟳ 正在按'+dm.label+'日期('+dm.col+')提取订单：正式订单(SO_MRP) + 最新预示(SO_PRESOMAIN)，请稍候…</b>';
+ try{const d=await apiX('/api/demand/extract',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({date_from:$('dateFrom').value,date_to:$('dateTo').value,ccode:$('ccode').value.trim(),date_field:df})});
+  const secs=((performance.now()-t0)/1000).toFixed(1);
+  msg('提取完成（'+secs+'秒）：'+d.total_lines+' 行（正式订单 '+d.order_lines+' + 最新预示 '+d.forecast_lines+'）');
+  const setRange=(d.req_date_from||$('dateFrom').value)+' ~ '+(d.req_date_to||$('dateTo').value);
+  const actRange=(d.date_from||'—')+' ~ '+(d.date_to||'—');
+  $('demandBar').innerHTML='<b class="done">✓ 提取完成（'+secs+'秒）</b> · 批次 <b>'+esc(d.batch)+'</b> · '+esc(d.date_label||dm.label+'日期')+'设定 <b>'+esc(setRange)+'</b>'
+   +(d.forecast_from?'（预示从 '+esc(d.forecast_from)+' 起）':'')
+   +(actRange!==setRange?' · 实际数据 '+esc(actRange):'')
+   +' · 正式订单 '+d.order_lines+' 行 · 最新预示 '+d.forecast_lines+' 行 · 合计 '+d.total_lines+' 行 · 净需求 '+d.net_qty
+   +(d.stock_at?' · 库存时点 '+esc(fmtTs(d.stock_at)):'');
+  await renderBatches(true);
+ }catch(e){msg('提取失败：'+(e.message||e));$('demandBar').innerHTML='<b class="fail">✗ 提取失败</b> · '+esc(e.message||e);}
+ finally{clearInterval(tick);btn.disabled=false;btn.textContent='提取订单';}}
+const DEMAND_COLS=['so_code','row_no','inv_code','inv_name','cus_name','qty','order_qty','done_qty','shipped','importer','due_date','extract_date','so_type','src'];
+const DEMAND_TITLES={so_code:'发行号',row_no:'行号',inv_code:'物料编码',inv_name:'物料名称',cus_name:'客户',qty:'剩余需求数量',order_qty:'订单原始数量',done_qty:'已完工数量',shipped:'已发数量',importer:'导入人',due_date:'到货日',extract_date:'取货日',so_type:'类型',src:'来源'};
+let demandKw='';
+function demandViewRows(rows){
+ const SRC={order:'正式订单',forecast:'最新预示'},STYPE={1:'正式订单',2:'最新预示'};
+ return rows.map(r=>Object.assign({},r,{src:SRC[r.src]||r.src,so_type:STYPE[r.so_type]||r.so_type}));}
+function exportDemandDetail(){
+ if(!cur.mid)return;
+ window.location.href='/api/demand/batch/'+encodeURIComponent(cur.mid)+'/export?q='+encodeURIComponent(demandKw||'');}
+function exportDemandXlsx(){
+ if(!cur.mid)return;
+ goXlsx('/api/demand/batch/'+encodeURIComponent(cur.mid)+'/export?q='+encodeURIComponent(demandKw||''));}
+async function searchDemandTable(){
+ if(!cur.mid)return;
+ const v=$('demandSearch').value;demandKw=v;
+ const d=await api('/api/demand/batch/'+encodeURIComponent(cur.mid)+'/lines?limit=1000&q='+encodeURIComponent(v));
+ $('demandTable').innerHTML=table(DEMAND_COLS,demandViewRows(d.rows),DEMAND_TITLES);
+ $('demandSearchInfo').textContent=(v?'匹配 ':'共 ')+d.total+' 条（最多显示 1000）';}
+async function viewBatchLines(mid,batch){
+ cur.mid=mid;cur.batch=batch;demandKw='';setNav('order');
+ $('view').innerHTML='<p class="mut">批次 '+esc(batch)+' 明细加载中…</p>';
+ const d=await api('/api/demand/batch/'+encodeURIComponent(mid)+'/lines?limit=1000');
+ $('view').innerHTML='<p class="mut">批次 <b>'+esc(batch)+'</b> · 共 '+d.total+' 行（最多显示 1000） · 来源：正式订单(SO_MRP) / 最新预示(SO_PRESOMAIN 各制单人最新一批）· 这是<b>订单列表</b>（本批次的二维汇总见下方【二维汇总】按钮，非包装计划）</p>'+
+  '<p class="mut">数量口径：<b>订单未完数量 = 订单原始数量 − 已完工数量</b>（正式库 SO_MRP.QTY = IQUANTITY − NVL(COMPLETE_QTY,0)，视图别名 YBGSL），<b>MRP 净需求直接按订单未完数量计算</b>。已发数量 = FHNUM，仅为物流出库记录，<b>不参与 MRP 计算</b>（避免与完工量重复扣减产生负数）。</p>'+
+  '<div class="row" style="margin-bottom:8px"><input id="demandSearch" style="width:320px" placeholder="搜索：物料编码 / 名称 / 发行号 / 客户 / 导入人" oninput="searchDemandTable()">'+
+  '<span id="demandSearchInfo" class="mut"></span><button class="ghost" onclick="viewDemandPivot(\''+esc(mid)+'\',\''+esc(batch)+'\')">二维汇总</button>'+
+  '<button class="ghost" onclick="exportDemandDetail()">导出 CSV</button>'+
+  '<button onclick="exportDemandXlsx()">导出 Excel</button>'+fullBtnHtml('demandTable')+'</div>'+
+  '<div id="demandTable">'+table(DEMAND_COLS,demandViewRows(d.rows),DEMAND_TITLES)+'</div>';
+ $('demandSearchInfo').textContent='共 '+d.total+' 条（最多显示 1000）';}
+async function runMrpFor(mid,batch){
+ msg('MRP 计算中…');const t0=performance.now();
+ try{
+  const d=await apiX('/api/mrp/run',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({mid:mid,expand_purchase:$('expandPurchase').checked})});const el=((performance.now()-t0)/1000).toFixed(2);
+  cur.mrp=d.run_id;lastCalcMrp=d.run_id;invalidateLoad();msg('MRP 完成：'+d.details+' 条明细，'+d.issues+' 条异常');
+  $('mrpBar').innerHTML='<b class="done">✓ MRP 完成</b> · 需求批次 <b>'+esc(batch)+'</b> → MRP 批次 <b>'+esc(d.run_id)+'</b> · 需求 '+d.demands+' 行 · 明细 '+d.details+' 条 · 异常 '+d.issues+' 条 · 外购件BOM <b>'+(d.expand_purchase?'展开':'不展开')+'</b> · 耗时 '+el+' 秒';
+  showSheet(2);await fillRuns();await viewMrpFor(d.run_id);
+ }catch(e){msg('MRP 计算失败');$('mrpBar').innerHTML='<b class="fail">✗ MRP 计算失败</b> · '+esc(e.message||e);}}
+async function delBatch(mid,batch){
+ if(!window.confirm('删除需求批次 '+batch+'？\n只删自有库里的提取结果，不改 MES；此操作不可恢复。'))return;
+ try{const d=await apiX('/api/demand/batch/'+encodeURIComponent(mid),{method:'DELETE'});
+  msg('已删除需求批次');await renderBatches();
+  $('view').innerHTML='<p class="mut">已删除批次 '+esc(batch)+'（'+d.deleted_lines+' 行）</p>';
+ }catch(e){msg('删除失败：'+e.message);}}
+async function runApsFor(base){if(!base){msg('请先生成一个 MRP 批次');return;}msg('APS 排程中…');const t0=performance.now();
+ try{
+  const d=await apiX('/api/aps/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mrp_run_id:base,scheme:apsScheme})});
+  const el=((performance.now()-t0)/1000).toFixed(2);
+  cur.aps=d.run_id;lastCalcAps=d.run_id;invalidateLoad();msg('APS 完成：'+d.tasks+' 道任务，'+d.issues+' 条提示');
+  $('apsBar').innerHTML='<b class="done">✓ APS 排程完成</b> · 方案 <b>'+esc(d.run_id)+'</b> · 出勤方案 <b>'+esc(apsScheme)+'</b> · 工序任务 '+d.tasks+' 道 · 提示 '+d.issues+' 条 · 耗时 '+el+' 秒（基于 MRP 批次 '+esc(base)+'）';
+  showSheet(3);await fillRuns();await viewApsFor(d.run_id);
+ }catch(e){msg('APS 排程失败');$('apsBar').innerHTML='<b class="fail">✗ APS 排程失败</b> · '+esc(e.message||e);}}
+async function delMrpFor(id){
+ if(!window.confirm('删除 MRP 批次 '+id+'？\n将同时删除其明细、异常，以及基于它的 APS 方案。此操作不可恢复。'))return;
+ try{const d=await apiX('/api/mrp/'+encodeURIComponent(id),{method:'DELETE'});
+  msg('已删除 MRP 批次');
+  $('mrpBar').innerHTML='<b class="done">✓ 已删除</b> · '+id+' · 明细 '+d.mrp_detail+' 条 · APS 方案 '+d.aps_plans+' 个 · 异常 '+d.issues+' 条';
+  if(cur.mrp===id){cur.mrp='';lastCalcMrp='';}
+  if(d.aps_plans>0&&cur.aps){cur.aps='';lastCalcAps='';}
+  await fillRuns();
+ }catch(e){msg('删除失败');$('mrpBar').innerHTML='<b class="fail">✗ 删除失败</b> · '+esc(e.message||e);}}
+async function delApsFor(id){
+ if(!window.confirm('删除 APS 方案 '+id+'？\n将同时删除其任务与异常。此操作不可恢复。'))return;
+ try{const d=await apiX('/api/aps/'+encodeURIComponent(id),{method:'DELETE'});
+  msg('已删除 APS 方案');
+  $('apsBar').innerHTML='<b class="done">✓ 已删除</b> · '+id+' · 任务 '+d.tasks+' 条 · 异常 '+d.issues+' 条';
+  if(cur.aps===id){cur.aps='';lastCalcAps='';}
+  await fillRuns();
+ }catch(e){msg('删除失败');$('apsBar').innerHTML='<b class="fail">✗ 删除失败</b> · '+esc(e.message||e);}}
+async function clearAll(){
+ if(!window.confirm('清空全部计算结果？\n将删除所有 MRP 批次、APS 方案、明细、任务、异常清单。\nMES 快照与字段映射配置会保留。此操作不可恢复。'))return;
+ try{const d=await apiX('/api/calc/all',{method:'DELETE'});
+  msg('已清空计算结果');
+  cur.mrp='';cur.aps='';lastCalcMrp='';lastCalcAps='';
+  const n=Object.entries(d.deleted).map(([k,v])=>k+' '+v).join(' · ');
+  $('mrpBar').innerHTML='<b class="done">✓ 已清空全部计算结果</b> · '+esc(n);
+  $('apsBar').innerHTML='<b class="done">✓ 已清空全部计算结果</b> · '+esc(n);
+  $('view').innerHTML='<p class="mut">结果已清空，请从第 1 步重新开始</p>';
+  await fillRuns();
+ }catch(e){msg('清空失败');$('mrpBar').innerHTML='<b class="fail">✗ 清空失败</b> · '+esc(e.message||e);}}
+const MRP_COLS=['level','area_name','work_center_name','inv_code','inv_name','so_code','parent_code','importer','gross_qty','stock_qty','net_qty','due_date','due_ts','lead_days','plan_start'];
+const MRP_TITLES={level:'层级',area_name:'区域',work_center_name:'工作中心',inv_code:'物料编码',inv_name:'零件号',so_code:'发行号',parent_code:'父件',importer:'导入人',gross_qty:'毛需求',stock_qty:'可用库存',net_qty:'净需求',due_date:'取货日',due_ts:'最迟完工时刻',lead_days:'提前期(天)',plan_start:'计划开工'};
+let mrpKw='',mrpPlan='',mrpTabs=[];
+function mrpTabsHtml(){
+ return mrpTabs.map(t=>'<button data-t="'+esc(t.key)+'" onclick="setMrpPlan(\''+esc(t.key)+'\')">'+esc(t.label)+' <span class="mut">('+t.count+')</span></button>').join('');}
+async function viewMrpFor(id){
+ cur.mrp=id;mrpKw='';mrpPlan='';setNav('mrp');
+ $('view').innerHTML='<p class="mut">MRP 批次 <b>'+esc(id)+'</b> · '+(id===lastCalcMrp?'<span class="ok">本次计算</span>':'历史结果')+' · 按<b>工作中心所属区域</b>分类 · 可搜索物料编码/零件号、发行号、父件、导入人</p>'+
+  '<div class="mrp-sticky" id="mrpSticky">'+
+  '<div class="nav" id="mrpPlanTabs" data-nav="plan" style="margin:0 0 6px"></div>'+
+  '<div class="row" style="margin-bottom:2px"><input id="mrpSearch" style="width:320px" placeholder="搜索：物料编码 / 零件号 / 发行号 / 父件 / 导入人" oninput="searchMrpTable()">'+
+  '<span id="mrpSearchInfo" class="mut"></span><button class="ghost" onclick="exportMrpDetail()">导出 CSV</button>'+
+  '<button onclick="exportMrpXlsx()">导出 Excel</button>'+fullBtnHtml('mrpTable')+'</div></div>'+
+  '<div id="mrpTable"><p class="mut">加载中…</p></div>';
+ await loadMrpTable();}
+function setMrpPlanTabs(){
+ document.querySelectorAll('#mrpPlanTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===mrpPlan));
+ // 表头 top 跟随吸顶筛选区高度，避免表头与筛选行重叠
+ const sticky=$('mrpSticky');
+ if(sticky){const h=sticky.getBoundingClientRect().height;
+  document.querySelectorAll('#mrpTable th').forEach(th=>{th.style.top=h+'px';});}}
+async function setMrpPlan(k){mrpPlan=k;setMrpPlanTabs();await loadMrpTable();}
+function mrpQueryUrl(extra){
+ let u='/api/mrp/'+encodeURIComponent(cur.mrp)+'/details?limit=1000&q='+encodeURIComponent(mrpKw||'');
+ if(mrpPlan)u+='&plan='+encodeURIComponent(mrpPlan);
+ return u+(extra||'');}
+async function loadMrpTable(){
+ if(!cur.mrp)return;
+ // 计数接口跟随搜索词，角标与总数显示真实匹配数（不受 1000 条显示上限影响）
+ const base='/api/mrp/'+encodeURIComponent(cur.mrp);
+ const [d,counts]=await Promise.all([
+  api(mrpQueryUrl()),
+  api(base+'/plan_counts?q='+encodeURIComponent(mrpKw||''))]);
+ mrpTabs=counts.tabs||[];
+ $('mrpPlanTabs').innerHTML=mrpTabsHtml();
+ $('mrpTable').innerHTML=table(MRP_COLS,d,MRP_TITLES);
+ const curTab=mrpTabs.find(t=>t.key===mrpPlan)||mrpTabs[0];
+ const total=curTab?curTab.count:d.length;
+ $('mrpSearchInfo').textContent=(mrpKw?'匹配 ':'共 ')+total+' 条'+(total>d.length?'（显示前 '+d.length+' 条）':'');
+ setMrpPlanTabs();}
+async function searchMrpTable(){
+ if(!cur.mrp)return;
+ mrpKw=$('mrpSearch').value;await loadMrpTable();}
+function exportMrpDetail(){
+ if(!cur.mrp)return;
+ let u='/api/mrp/'+encodeURIComponent(cur.mrp)+'/details/export?q='+encodeURIComponent(mrpKw||'');
+ if(mrpPlan)u+='&plan='+encodeURIComponent(mrpPlan);
+ window.location.href=u;}
+function exportMrpXlsx(){
+ if(!cur.mrp)return;
+ let u='/api/mrp/'+encodeURIComponent(cur.mrp)+'/details/export?q='+encodeURIComponent(mrpKw||'');
+ if(mrpPlan)u+='&plan='+encodeURIComponent(mrpPlan);
+ goXlsx(u);}
+/* 二维汇总：需求批次看【剩余需求数量】，MRP 批次看【净需求】；都由列表行按钮触发 */
+let pivotCtx=null;
+function pivotDateChanged(){if(pivotCtx&&pivotCtx.kind==='demand')viewDemandPivot(pivotCtx.mid,pivotCtx.batch,$('pivotDate').value);}
+function backFromPivot(){const c=pivotCtx||{};
+ if(c.kind==='mrp'&&c.run_id){viewMrpFor(c.run_id);return;}
+ if(c.kind==='demand'&&c.mid){viewBatchLines(c.mid,c.batch);return;}
+ showSheet(1);}
+function renderPivot(d,titleHtml,noteHtml,showDateSelect){
+ pivotCtx.d=d;
+ if(!d.rows.length){$('view').innerHTML='<div class="row" style="margin-bottom:8px"><button class="ghost" onclick="backFromPivot()">← 返回订单列表</button></div><p class="mut">'+titleHtml+' · 没有可汇总的数据</p>';return;}
+ let h='<div class="row" style="margin-bottom:8px"><button class="ghost" onclick="backFromPivot()">← 返回订单列表</button></div>';
+ h+='<p class="mut">'+titleHtml+' · '+noteHtml+' · 共 '+d.rows.length+' 个物料 · 合计 <b>'+d.total+'</b></p>';
+ if(showDateSelect)h+='<div class="row" style="margin-bottom:8px"><label>日期字段 <select id="pivotDate" onchange="pivotDateChanged()">'+
+  '<option value="extract_date">取货日</option><option value="due_date">到货日</option></select></label></div>';
+ h+='<div class="row" style="margin:8px 0"><input id="pivotSearch" style="width:300px" placeholder="搜索：物料编码 / 物料名称" value="'+esc(pivotCtx.q||'')+'" oninput="filterPivotTable()">'
+  +'<button class="ghost" onclick="exportPivotCsv()">导出 CSV</button>'+
+  '<button onclick="exportPivotXlsx()">导出 Excel</button>'+fullBtnHtml('pivotTable')+'<span id="pivotInfo" class="mut"></span></div>';
+ h+='<div class="scroll" id="pivotTable" style="max-height:560px"><table><thead><tr><th>物料编码</th><th>物料名称</th>'+
+  d.dates.map(x=>'<th>'+esc(x||'未填日期')+'</th>').join('')+'<th>合计</th></tr></thead><tbody id="pivotBody"></tbody></table></div>';
+ $('view').innerHTML=h;
+ if(showDateSelect&&pivotCtx.date_field){const sel=$('pivotDate');if(sel)sel.value=pivotCtx.date_field;}
+ renderPivotTable();}
+function pivotRows(){const q=(pivotCtx.q||'').trim().toLowerCase();const d=pivotCtx.d;
+ return d?d.rows.filter(r=>!q||String(r.inv_code).toLowerCase().includes(q)||String(r.inv_name||'').toLowerCase().includes(q)):[];}
+function renderPivotTable(){const d=pivotCtx.d;if(!d)return;const rows=pivotRows();
+ $('pivotBody').innerHTML=rows.map(r=>'<tr><td>'+esc(r.inv_code)+'</td><td>'+esc(r.inv_name)+'</td>'+
+  d.dates.map(x=>'<td>'+(r.cells[x]?esc(r.cells[x]):'')+'</td>').join('')+
+  '<td style="font-weight:600">'+esc(r.total)+'</td></tr>').join('');
+ $('pivotInfo').textContent='可见 '+rows.length+' / '+d.rows.length+' 个物料';}
+function filterPivotTable(){pivotCtx.q=$('pivotSearch').value;renderPivotTable();}
+function exportPivotCsv(){const d=pivotCtx.d;if(!d)return;
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[['物料编码','物料名称'].concat(d.dates,'合计').map(q).join(',')];
+ pivotRows().forEach(r=>lines.push([r.inv_code,r.inv_name].concat(
+  d.dates.map(x=>r.cells[x]||0),r.total).map(q).join(',')));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='pivot_demand_'+String(pivotCtx.mid||'').slice(0,16)+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportPivotXlsx(){const d=pivotCtx.d;if(!d)return;
+ const heads=['物料编码','物料名称'].concat(d.dates,'合计');
+ const rows=pivotRows().map(r=>[r.inv_code,r.inv_name].concat(d.dates.map(x=>r.cells[x]||0),r.total));
+ dlXlsx(heads,rows,[0],'pivot_demand_'+String(pivotCtx.mid||'').slice(0,16)+'.xlsx');}
+async function viewDemandPivot(mid,batch,dateField){
+ const keep=(pivotCtx&&pivotCtx.kind==='demand'&&pivotCtx.mid===mid)?pivotCtx:{};
+ pivotCtx={kind:'demand',mid:mid,batch:batch,q:keep.q||'',date_field:dateField||keep.date_field||''};
+ const f=(dateField==='due_date')?'due_date':'extract_date';
+ $('view').innerHTML='<p class="mut">批次 '+esc(batch)+' 二维汇总加载中…</p>';
+ try{const d=await api('/api/demand/batch/'+encodeURIComponent(mid)+'/pivot?date_field='+f);
+  renderPivot(d,'订单二维汇总 · 批次 <b>'+esc(batch)+'</b>（非包装计划）',
+   '按<b>物料编码</b>汇总<b>剩余需求数量</b>，日期横向展开',true);
+  const sel=$('pivotDate');if(sel)sel.value=f;
+ }catch(e){$('view').innerHTML='<p class="fail">二维汇总失败：'+esc(e.message||e)+'</p>';}}
+let mrpPivotDate='due_date';
+const PIVOT_STATUS_LABEL={OK:'可生产',SHORT:'缺件',NOBOM:'无BOM'};
+function mrpPivotDateChanged(){mrpPivotDate=$('mrpPivotDate').value;if(pivotCtx&&pivotCtx.kind==='mrp')viewMrpPivot(pivotCtx.run_id);}
+function mrpPivotFilterChanged(){if(!pivotCtx||pivotCtx.kind!=='mrp')return;
+ pivotCtx.q=$('mrpPivotSearch')?$('mrpPivotSearch').value:'';
+ pivotCtx.shop=$('mrpPivotShop')?$('mrpPivotShop').value:'';
+ pivotCtx.status=$('mrpPivotStatus')?$('mrpPivotStatus').value:'';
+ renderMrpPivotTable();}
+const MRP_PIVOT_FIXED=[['inv_code','物料编码'],['inv_name','物料名称'],['shop','车间'],['work_center','工作中心'],
+ ['makeable_qty','当前可制件数'],['order_gap','订单合计差额'],
+ ['forecast_gap','预示合计差额'],['order_last_date','订单最近日期'],['shortage_date','缺件日期']];
+function renderMrpPivot(d,titleHtml){
+ pivotCtx.d=d;
+ if(!d.rows.length){$('view').innerHTML='<div class="row" style="margin-bottom:8px"><button class="ghost" onclick="backFromPivot()">← 返回 MRP 明细</button></div><p class="mut">'+titleHtml+' · 没有可汇总的数据</p>';return;}
+ const C=d.counts,T=d.totals;
+ let h='<div class="row" style="margin-bottom:8px"><button class="ghost" onclick="backFromPivot()">← 返回 MRP 明细</button></div>';
+ h+='<p class="mut">'+titleHtml+' · <b>'+C.parts+'</b> 个物料 · 订单 '+C.order_lines+' 行 / 预示 '+C.forecast_lines+' 行'
+  +' · 差额合计 <b class="late">'+esc(T.gap_total)+'</b> · 可生产 '+C.producible+' / 缺件 '+C.short+' / 无BOM '+C.no_bom+'</p>';
+ h+='<div class="bom-legend">口径：<b>订单 = 发行号非空</b>，按'+esc(d.date_field==='plan_start'?'计划开工':(d.date_field==='order_due_date'?'订单取货日':'到货日'))
+  +'<b>逐日</b>展开；<b>预示 = 发行号为空</b>，按 <b>ISO 周</b>汇总（表头第二行为周一~周日）；差额 = 净需求（仅统计净需求 &gt; 0 的行）。'
+  +'<b>车间</b>取出勤日历页维护的「车间 → 工作中心/区域」归属，未维护显示 ·；'
+  +'<b>当前可制件数</b> = 各直接子件「MES 可用库存（库存−安全库存）÷ BOM 单位用量」的最小值向下取整，无直接 BOM 显示 ·；'
+  +'<b class="late">缺件（黄底）</b> = 当前可制件数 &lt; 合计差额。'
+  +'<b>订单最近日期</b> = 该物料订单差额行的最新日期；<b>缺件日期</b> = 该物料最早的计划开工日。</div>';
+ h+='<div class="row" style="margin:8px 0"><label>日期口径 <select id="mrpPivotDate" onchange="mrpPivotDateChanged()">'
+  +'<option value="due_date"'+((d.date_field==='due_date')?' selected':'')+'>到货日</option>'
+  +'<option value="plan_start"'+((d.date_field==='plan_start')?' selected':'')+'>计划开工</option>'
+  +'<option value="order_due_date"'+((d.date_field==='order_due_date')?' selected':'')+'>订单取货日</option></select></label>'
+  +'<label>车间 <select id="mrpPivotShop" onchange="mrpPivotFilterChanged()"><option value="">全部车间</option>'
+  +(d.shops||[]).map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'</select></label>'
+  +'<label>分件状态 <select id="mrpPivotStatus" onchange="mrpPivotFilterChanged()">'
+  +'<option value="">全部</option><option value="OK">可生产</option><option value="SHORT">缺件</option><option value="NOBOM">无BOM</option></select></label>'
+  +'<input id="mrpPivotSearch" style="width:300px" placeholder="搜索：物料编码 / 名称 / 车间 / 工作中心" value="'+esc(pivotCtx.q||'')+'" oninput="filterMrpPivotTable()">'
+  +'<button class="ghost" onclick="exportMrpPivotCsv()">导出 CSV</button>'+
+  '<button onclick="exportMrpPivotXlsx()">导出 Excel</button>'+fullBtnHtml('mrpPivotTable')+'<span id="mrpPivotInfo" class="mut"></span></div>';
+ const dayLabel=d.date_field==='plan_start'?'计划开工':(d.date_field==='order_due_date'?'订单取货日':'到货日');
+ const orderHeads=d.order_cols.map(x=>'<th title="订单按'+dayLabel+'展开差额">'+esc(x)+'</th>').join('');
+ const weekHeads=d.week_cols.map(x=>'<th title="预示按周汇总差额 ('+esc(d.week_labels[x]||'')+')">'+esc(x)
+  +'<br><span class="mut" style="font-size:10px">'+esc(d.week_labels[x]||'')+'</span></th>').join('');
+ h+='<div class="scroll" id="mrpPivotTable" style="max-height:560px"><table><thead><tr>'
+  +MRP_PIVOT_FIXED.map(c=>'<th>'+esc(c[1])+'</th>').join('')+'<th>合计差额</th>'+orderHeads+weekHeads+'</tr></thead>'
+  +'<tbody id="mrpPivotBody"></tbody></table></div>';
+ $('view').innerHTML=h;
+ if($('mrpPivotShop'))$('mrpPivotShop').value=pivotCtx.shop||'';
+ if($('mrpPivotStatus'))$('mrpPivotStatus').value=pivotCtx.status||'';
+ renderMrpPivotTable();}
+function mrpPivotRows(){const q=(pivotCtx.q||'').trim().toLowerCase();const shop=pivotCtx.shop||'',st=pivotCtx.status||'';const d=pivotCtx.d;
+ return d?d.rows.filter(r=>(!shop||String(r.shop||'')===shop)&&(!st||r.status===st)
+  &&(!q||String(r.inv_code).toLowerCase().includes(q)||String(r.inv_name||'').toLowerCase().includes(q)
+  ||String(r.shop||'').toLowerCase().includes(q)||String(r.work_center||'').toLowerCase().includes(q))):[];}
+function renderMrpPivotTable(){const d=pivotCtx.d;if(!d)return;const rows=mrpPivotRows();
+ $('mrpPivotBody').innerHTML=rows.map(r=>{
+  const fixed=MRP_PIVOT_FIXED.map(c=>{
+   if(c[0]==='order_gap'||c[0]==='forecast_gap')return '<td class="gap">'+esc(r[c[0]])+'</td>';
+   if(c[0]==='makeable_qty')return '<td'+(r.status==='SHORT'?' class="late"':'')+' title="直接子件 MES 可用库存÷BOM单位用量取最小值">'+(r[c[0]]==null?'·':esc(r[c[0]]))+'</td>';
+   if(r[c[0]]===''||r[c[0]]==null)return '<td class="zero">·</td>';
+   return '<td>'+esc(r[c[0]])+'</td>';}).join('');
+  return '<tr'+(r.status==='SHORT'?' class="pivot-short"':'')+'>'+fixed+'<td class="gap"><b>'+esc(r.gap_total)+'</b></td>'
+   +d.order_cols.map(x=>(r.order_cells[x]?'<td class="gap">'+esc(r.order_cells[x])+'</td>':'<td class="zero">·</td>')).join('')
+   +d.week_cols.map(x=>(r.forecast_week_cells[x]?'<td class="gap">'+esc(r.forecast_week_cells[x])+'</td>':'<td class="zero">·</td>')).join('')
+   +'</tr>';}).join('');
+ $('mrpPivotInfo').textContent='可见 '+rows.length+' / '+d.rows.length+' 个物料';}
+function filterMrpPivotTable(){mrpPivotFilterChanged();}
+function exportMrpPivotCsv(){const d=pivotCtx.d;if(!d)return;
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const cols=MRP_PIVOT_FIXED.map(c=>c[1]).concat('分件状态','合计差额',d.order_cols,d.week_cols);
+ const lines=[cols.map(q).join(',')];
+ mrpPivotRows().forEach(r=>lines.push(MRP_PIVOT_FIXED.map(c=>r[c[0]]).concat(
+  PIVOT_STATUS_LABEL[r.status]||'',r.gap_total,d.order_cols.map(x=>r.order_cells[x]||0),d.week_cols.map(x=>r.forecast_week_cells[x]||0)).map(q).join(',')));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='pivot_mrp_'+String(pivotCtx.run_id||'').slice(0,16)+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportMrpPivotXlsx(){const d=pivotCtx.d;if(!d)return;
+ const heads=MRP_PIVOT_FIXED.map(c=>c[1]).concat('分件状态','合计差额',d.order_cols,d.week_cols);
+ const rows=mrpPivotRows().map(r=>MRP_PIVOT_FIXED.map(c=>r[c[0]]).concat(
+  PIVOT_STATUS_LABEL[r.status]||'',r.gap_total,d.order_cols.map(x=>r.order_cells[x]||0),d.week_cols.map(x=>r.forecast_week_cells[x]||0)));
+ dlXlsx(heads,rows,[0],'pivot_mrp_'+String(pivotCtx.run_id||'').slice(0,16)+'.xlsx',mrpPivotRows());}
+async function viewMrpPivot(id){
+ const keep=(pivotCtx&&pivotCtx.kind==='mrp'&&pivotCtx.run_id===id)?pivotCtx:{};
+ pivotCtx={kind:'mrp',run_id:id,q:keep.q||'',shop:keep.shop||'',status:keep.status||''};
+ $('view').innerHTML='<p class="mut">MRP 批次 '+esc(id)+' 二维汇总加载中…</p>';
+ try{const d=await api('/api/mrp/'+encodeURIComponent(id)+'/pivot?date_field='+mrpPivotDate);
+  renderMrpPivot(d,'MRP 批次 <b>'+esc(id)+'</b> 二维汇总');
+ }catch(e){$('view').innerHTML='<p class="fail">二维汇总失败：'+esc(e.message||e)+'</p>';}}
+/* ---------- BOM 视图：层级缩进 + 当前库存 + 订单/预示差额横向展开 ---------- */
+let bomCtx={run_id:'',q:'',date_field:'plan_start',order_days:8,forecast_weeks:8};
+let bomData=null, bomCollapsed=new Set();
+const BOM_FIXED_COLS=[
+ ['level','层级'],['inv_code','零件编码'],['inv_name','零件名称'],['item_type','类型'],['work_center','工作中心'],
+ ['stock_u8','U8库存'],['stock_mes','MES结存'],['stock_view','视图库存(旧)'],['safe_qty','安全库存'],['available','可用库存(结存)'],
+ ['gross_qty','毛需求'],['order_gap','订单合计差额'],['forecast_gap','预示合计差额'],['gap_total','合计差额']];
+async function viewBomFor(id){
+ bomCtx.run_id=id;setNav('bom');
+ $('view').innerHTML='<p class="mut">MRP 批次 '+esc(id)+' BOM 视图加载中…</p>';
+ await loadBom();}
+function bomQueryUrl(){
+ return '/api/mrp/'+encodeURIComponent(bomCtx.run_id)+'/bom?q='+encodeURIComponent(bomCtx.q||'')
+  +'&date_field='+encodeURIComponent(bomCtx.date_field)
+  +'&order_days='+bomCtx.order_days+'&forecast_weeks='+bomCtx.forecast_weeks;}
+async function loadBom(){
+ if(!bomCtx.run_id){$('view').innerHTML='<p class="mut">请先在第 2 步点批次行的【BOM 视图】</p>';return;}
+ try{
+  bomData=await api(bomQueryUrl());
+  renderBom();
+ }catch(e){$('view').innerHTML='<p class="fail">BOM 视图加载失败：'+esc(e.message||e)+'</p>';}}
+function bomVisibleRows(){
+ if(!bomData)return [];
+ const rows=bomData.rows, byKey={};rows.forEach(r=>byKey[r.key]=r);
+ const out=[];
+ rows.forEach(r=>{
+  let p=r.parent_key||'',n=0,hidden=false;
+  while(p&&n++<12){if(bomCollapsed.has(p)){hidden=true;break;}
+   p=byKey[p]?(byKey[p].parent_key||''):'';}
+  if(!hidden)out.push(r);});
+ return out;}
+function bomCell(v){return (v===0||v===undefined||v===null)?'<td class="zero">·</td>':
+ '<td class="gap">'+esc(v)+'</td>';}
+function renderBom(){
+ const d=bomData;if(!d){return;}
+ const T=bomData.totals,C=bomData.counts;
+ const bomDayLabel=d.date_field==='plan_start'?'计划开工':(d.date_field==='order_due_date'?'订单取货日':'到货日');
+ const orderHeads=d.order_cols.map(k=>'<th title="订单按'+bomDayLabel+'横向展开的差额">'+esc(k)+'</th>').join('');
+ const weekHeads=d.week_cols.map(k=>'<th title="预示按周汇总差额 ('+esc(d.week_labels[k]||'')+')">'+esc(k)+'<br><span class="mut" style="font-size:10px">'+esc(d.week_labels[k]||'')+'</span></th>').join('');
+ let h='<p class="mut">BOM 批次 <b>'+esc(d.run_id)+'</b> · 展开 <b>'+C.parts+'</b> 个节点（显示 '+C.shown+'）· 明细 '+C.detail_lines+' 行 · '
+  +'订单 '+C.order_lines+' 行 / 预示 '+C.forecast_lines+' 行 · 差额合计 <b class="late">'+esc(T.gap_total)+'</b></p>';
+ h+='<div class="bom-legend">口径：<b>订单 = 发行号非空</b>，<b>预示 = 发行号为空</b>；差额 = 净需求（毛需求−可用库存）。'
+  +'库存：<b>U8库存</b>=UWM_STOCK 账（展示对照值，· 表示无账），<b>MES结存</b>=最近扎帐期期末+扎帐后出入库（结存口径，MRP 扣库基准），<b>视图库存(旧)</b>=UWM_BD_STOCK_VIEW 旧口径对照（扎帐后补录单据会与之不符），<b>可用库存(结存)</b>=MES结存−安全库存。'
+  +'订单差额按<b>'+esc(d.date_field==='plan_start'?'计划开工':(d.date_field==='order_due_date'?'订单取货日':'到货日'))
+  +'</b>横向展开（早于 '+esc(d.date_from)+' 记入「超期」）；预示差额按 <b>ISO 周</b>汇总。'
+  +'<b>工作中心</b>=物料工艺路线的工作中心名（route_gid→route_line→work_center），空值显示 ·。'
+  +'层级按 BOM 逐层缩进，点零件编码可折叠/展开下级。</div>';
+ h+='<div class="row" style="margin:8px 0"><label>日期口径 <select id="bomDateField" onchange="bomFieldChanged()">'
+  +'<option value="plan_start"'+((bomCtx.date_field==='plan_start')?' selected':'')+'>计划开工</option>'
+  +'<option value="due_date"'+((bomCtx.date_field==='due_date')?' selected':'')+'>到货日</option>'
+  +'<option value="order_due_date"'+((bomCtx.date_field==='order_due_date')?' selected':'')+'>订单取货日</option></select></label>'
+  +'<label>订单日期列 <select id="bomOrderDays" onchange="bomFieldChanged()">'
+  +[4,8,12,20].map(n=>'<option value="'+n+'"'+((bomCtx.order_days===n)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  +'<label>预示周列 <select id="bomWeeks" onchange="bomFieldChanged()">'
+  +[4,8,12,20].map(n=>'<option value="'+n+'"'+((bomCtx.forecast_weeks===n)?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+  +'<input id="bomSearch" style="width:300px" placeholder="搜索：零件编码 / 名称 / 父件 / 工作中心" value="'+esc(bomCtx.q)+'" oninput="bomSearchChanged()">'
+  +'<button class="ghost" onclick="bomExpandAll(true)">全部展开</button>'
+  +'<button class="ghost" onclick="bomExpandAll(false)">全部折叠</button>'
+  +'<button class="ghost" onclick="exportBomCsv()">导出 CSV</button>'
+  +'<button onclick="exportBomXlsx()">导出 Excel</button>'
+  +fullBtnHtml('bomScroll')
+  +'<span id="bomSearchInfo" class="mut"></span></div>';
+ let head='<tr>'+BOM_FIXED_COLS.map(c=>'<th>'+esc(c[1])+'</th>').join('')+orderHeads+weekHeads+'</tr>';
+ const vis=bomVisibleRows();
+ // 大表一次性 insert 8 万+ td 会卡住主线程数秒；先给空 tbody，再按帧分批追加
+ h+='<div class="bom-scroll" id="bomScroll"><table class="bom-tree"><thead>'+head+'</thead><tbody id="bomBody"></tbody></table></div>';
+ $('view').innerHTML=h;
+ $('bomSearchInfo').textContent='可见 '+vis.length+' / '+d.rows.length+' 节点（渲染中…）';
+ renderBomRows(vis,d);
+ restoreTableFull();}
+function bomRowHtml(r,d){
+ const pad=r.level*14;
+ const toggle=r.has_children?'<span class="bom-toggle" onclick="bomToggle(\''+esc(r.key)+'\')">'+(bomCollapsed.has(r.key)?'▸':'▾')+'</span>':'<span style="display:inline-block;width:12px"></span>';
+ const fixed=BOM_FIXED_COLS.map(c=>{
+  if(c[0]==='level')return '<td><span class="bom-lv" style="padding-left:'+pad+'px">'+toggle+'L'+r.level+'</span></td>';
+  if(c[0]==='inv_code')return '<td><span class="bom-code" onclick="bomToggle(\''+esc(r.key)+'\')" title="点击折叠/展开">'+esc(r.inv_code)+'</span></td>';
+  if(c[0]==='gap_total')return '<td class="gap"><b>'+esc(r.gap_total)+'</b></td>';
+  if(c[0]==='stock_u8')return r.stock_u8==null?'<td class="zero" title="U8 账无此物料">·</td>':'<td>'+esc(r.stock_u8)+'</td>';
+  if(c[0]==='work_center')return r.work_center?'<td title="来源：物料工艺路线工作中心">'+esc(r.work_center)+'</td>':'<td class="zero">·</td>';
+  return '<td>'+esc(r[c[0]])+'</td>';}).join('');
+ return '<tr class="lvl'+r.level+'">'+fixed
+  +d.order_cols.map(k=>bomCell(r.order_cells[k])).join('')
+  +d.week_cols.map(k=>bomCell(r.forecast_week_cells[k])).join('')+'</tr>';}
+let bomRenderToken=0;
+function renderBomRows(vis,d){
+ const token=++bomRenderToken,body=$('bomBody');if(!body)return;
+ const N=vis.length,CHUNK=200;let i=0;
+ const step=()=>{
+  if(token!==bomRenderToken||!body.isConnected)return;
+  const end=Math.min(i+CHUNK,N),parts=[];
+  for(;i<end;i++)parts.push(bomRowHtml(vis[i],d));
+  body.insertAdjacentHTML('beforeend',parts.join(''));
+  if(i<N)requestAnimationFrame(step);
+  else{const info=$('bomSearchInfo');if(info)info.textContent='可见 '+N+' / '+d.rows.length+' 节点';}};
+ requestAnimationFrame(step);}
+/* 通用表格全屏：任意容器 id 传入即可；进入全屏时把该表对应的筛选行一并吸顶，筛选仍可用
+   实现：给筛选行加 .full-filter-bar（fixed 吸顶），表格 .tbl-full 的 top 让出筛选栏真实高度 */
+let fullBox=null,fullBoxId='',fullFilterRows=[];
+const fullBtnHtml=id=>'<button class="ghost" data-full="'+id+'" onclick="toggleTableFull(this)">全屏显示</button>';
+/* 找表格对应的筛选行：按钮所在 .row 及紧邻其前的筛选 .row（含 select/input 的控件行），
+   向上只连续收集直接相邻的 .row，遇到表格/说明/p 标签即停；再并回按钮所在行。
+   .mrp-sticky 内的表格：把整个 sticky 容器作为筛选栏。 */
+function findFilterRows(id){
+ const btn=document.querySelector('[data-full="'+id+'"]');if(!btn)return [];
+ const sticky=btn.closest('.mrp-sticky');if(sticky)return [sticky];
+ const row=btn.closest('.row');if(!row)return [];
+ const rows=[];
+ // 向上收集紧邻的、含表单控件的筛选行（如 MRP 二维汇总的日期口径行 + 筛选行）
+ let p=row.previousElementSibling;
+ while(p&&p.classList&&p.classList.contains('row')&&p.querySelector('select,input,button.pack-filter')){rows.unshift(p);p=p.previousElementSibling;}
+ rows.push(row);
+ // 只保留真正含筛选控件的行（排除只有【全屏显示】按钮的空行，如 APS/异常）
+ return rows.filter(el=>{
+  let real=0;el.querySelectorAll('input,select,button').forEach(x=>{if(!x.hasAttribute('data-full'))real++;});
+  return real>0;});}
+/* 逐行累加筛选栏高度，依次设置 top，避免多行筛选栏互相覆盖 */
+function layoutFullFilters(){
+ let top=0;
+ fullFilterRows.forEach(el=>{el.style.top=top+'px';top+=el.getBoundingClientRect().height;});
+ return top;}
+function clearFullChrome(){
+ document.body.classList.remove('tbl-full-on');
+ fullFilterRows.forEach(el=>el.classList.remove('full-filter-bar'));fullFilterRows=[];
+ const exitBtn=$('fullExitBtn');if(exitBtn)exitBtn.style.display='none';
+ if(fullBox){fullBox.classList.remove('tbl-full');fullBox.style.top='';}}
+function applyFullChrome(id){
+ const box=id&&$(id);if(!box)return false;
+ document.querySelectorAll('[data-full="'+id+'"]').forEach(b=>{
+  if(b.textContent!=='退出全屏'){b.classList.add('full-btn-on');b.textContent='退出全屏';}});
+ const exitBtn=$('fullExitBtn');if(exitBtn)exitBtn.style.display='inline-block';
+ fullFilterRows=findFilterRows(id);
+ document.body.classList.add('tbl-full-on');
+ // 先加类让筛选行 fixed 生效，再量总高度，逐行叠放并把表格顶边让出来
+ fullFilterRows.forEach(el=>el.classList.add('full-filter-bar'));
+ const top=layoutFullFilters();
+ box.classList.add('tbl-full');box.style.top=Math.max(top,44)+'px';
+ fullBox=box;fullBoxId=id;return true;}
+function toggleTableFull(btn){
+ const id=btn?btn.dataset.full:fullBoxId;
+ if(fullBox&&fullBox===$(id)){clearFullChrome();fullBox=null;fullBoxId='';return;}
+ clearFullChrome();fullBox=null;fullBoxId='';
+ if(id)applyFullChrome(id);}
+function restoreTableFull(){
+ if(!fullBoxId)return;
+ const box=$(fullBoxId),exitBtn=$('fullExitBtn');
+ if(!box||!document.body.contains(box)){
+  fullBox=null;fullBoxId='';clearFullChrome();return;}
+ applyFullChrome(fullBoxId);}
+// 任何表格区域重绘后自动恢复全屏态（幂等：applyFullChrome 内对按钮文本做守卫，不会循环）
+new MutationObserver(()=>restoreTableFull()).observe($('view'),{childList:true,subtree:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullBox)toggleTableFull();});
+function bomToggle(key){if(bomCollapsed.has(key))bomCollapsed.delete(key);else bomCollapsed.add(key);renderBom();}
+function bomExpandAll(open){bomCollapsed=new Set();if(!open)bomData.rows.forEach(r=>{if(r.has_children)bomCollapsed.add(r.key);});renderBom();}
+function bomFieldChanged(){
+ bomCtx.date_field=$('bomDateField').value;
+ bomCtx.order_days=+$('bomOrderDays').value;bomCtx.forecast_weeks=+$('bomWeeks').value;
+ bomCollapsed=new Set();loadBom();}
+let bomTimer=null;
+function bomSearchChanged(){
+ const v=$('bomSearch').value;clearTimeout(bomTimer);
+ bomTimer=setTimeout(()=>{bomCtx.q=v;bomCollapsed=new Set();loadBom();},250);}
+function exportBomCsv(){
+ if(!bomData)return;
+ const d=bomData,vis=bomVisibleRows();
+ const head=BOM_FIXED_COLS.map(c=>c[1]).concat(d.order_cols,d.week_cols);
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[head.map(q).join(',')];
+ vis.forEach(r=>{
+  const row=BOM_FIXED_COLS.map(c=>r[c[0]]).concat(
+   d.order_cols.map(k=>r.order_cells[k]||0),d.week_cols.map(k=>r.forecast_week_cells[k]||0));
+  lines.push(row.map(q).join(','));});
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='bom_'+String(d.run_id).slice(0,16)+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportBomXlsx(){if(!bomData)return;
+ const d=bomData,vis=bomVisibleRows();
+ const heads=BOM_FIXED_COLS.map(c=>c[1]).concat(d.order_cols,d.week_cols);
+ const rows=vis.map(r=>BOM_FIXED_COLS.map(c=>r[c[0]]).concat(
+  d.order_cols.map(k=>r.order_cells[k]||0),d.week_cols.map(k=>r.forecast_week_cells[k]||0)));
+ const tc=BOM_FIXED_COLS.map((c,i)=>c[0]==='inv_code'?i:-1).filter(i=>i>=0);
+ dlXlsx(heads,rows,tc,'bom_'+String(d.run_id).slice(0,16)+'.xlsx',vis);}
+
+async function auditMrpFor(id){
+ msg('独立复算校验中…');
+ try{const d=await api('/api/mrp/'+encodeURIComponent(id)+'/audit');
+  if(d.ok){$('mrpBar').innerHTML='<b class="done">✓ 校验通过 · 结果自洽可复现</b> · '+esc(id)+' · 需求组 <b>'+d.demand_groups+'</b> · 独立复算 <b>'+d.expect_lines+'</b> 行 = 落库 <b>'+d.actual_lines+'</b> 行 · 逐字段零差异';msg('校验通过：逐行逐字段一致');}
+  else{$('mrpBar').innerHTML='<b class="fail">✗ 校验发现 '+d.mismatch_count+' 处不一致</b> · '+esc(id)+' · 复算 '+d.expect_lines+' 行 / 落库 '+d.actual_lines+' 行';msg('校验未通过');}
+ }catch(e){msg('校验失败');$('mrpBar').innerHTML='<b class="fail">✗ 校验失败</b> · '+esc(e.message||e);}}
+async function viewApsFor(id){cur.aps=id;setNav('aps');const d=await api('/api/aps/'+encodeURIComponent(id)+'/tasks?limit=500');
+ const cols=['process_label','area_name','work_center_name','work_cell','inv_code','inv_name','op_seq','qty','beat','sph','punch','weldpoint','manning','load_hours','plan_start','plan_end','status'];
+ const titles={process_label:'工艺',area_name:'区域',work_center_name:'工作中心',work_cell:'工位',inv_code:'物料编码',inv_name:'零件号',op_seq:'工序序',qty:'数量',beat:'节拍(秒)',sph:'产能/小时',punch:'冲次',weldpoint:'焊点',manning:'配员',load_hours:'负荷工时',plan_start:'计划开工',plan_end:'计划完工',status:'状态'};
+ const cnt={};d.forEach(r=>{const k=r.process_label||'未分类';cnt[k]=(cnt[k]||0)+1;});
+ const colors={};d.forEach(r=>{if(r.process_label)colors[r.process_label]=r.process_color||'#777';});
+ const chips=Object.keys(cnt).map(k=>'<span class="tag" style="background:'+esc(colors[k]||'#777')+';color:#fff">'+esc(k)+' <b>'+cnt[k]+'</b></span>').join(' ');
+ $('view').innerHTML='<p class="mut">APS 方案 <b>'+esc(id)+'</b> · '+(id===lastCalcAps?'<span class="ok">本次排程</span>':'历史结果')+' · 共 '+d.length+' 条（最多 500）</p>'+
+  '<div class="row" style="margin:6px 0">工艺区分：'+chips+'</div>'+
+  '<div class="row" style="margin:6px 0">'+fullBtnHtml('apsTable')+'</div>'+
+  '<div id="apsTable" class="scroll">'+table(cols,d,titles)+'</div>';
+ restoreTableFull();}
+let ganttCtx={groups:[],t0:'',t1:'',q:'',pt:'',legend:[],token:0};
+async function loadGantt(){if(!cur.aps){$('view').innerHTML='<p class="mut">请先在第 3 步点某个 APS 方案的【甘特图】</p>';return;}
+ $('view').innerHTML='<p class="mut">APS 方案 '+esc(cur.aps)+' 甘特图加载中…</p>';
+ const [d,pc]=await Promise.all([api('/api/gantt/'+encodeURIComponent(cur.aps)+'?limit=10000'),api('/api/process-types')]);
+ if(!d.length){$('view').innerHTML='<p class="mut">无甘特数据</p>';return;}
+ let t0='9999',t1='',total=0,groups=0;const pcount={};
+ d.forEach(g=>{groups++;g.values.forEach(v=>{total++;if(v.from<t0)t0=v.from;if(v.to>t1)t1=v.to;
+  const k=v.process_label||'其他';pcount[k]=(pcount[k]||0)+1;});});
+ const legend=((pc.config.rules||[]).concat([pc.config.fallback||{}])).filter(x=>x&&x.key);
+ ganttCtx={groups:d,t0:t0,t1:t1,q:(ganttCtx.q||''),pt:(ganttCtx.pt||''),legend:legend,token:++ganttCtx.token};
+ const ticks=ganttTicks(t0,t1);
+ const chips=legend.map(x=>'<span class="tag" style="background:'+esc(x.color||'#777')+';color:#fff">'+esc(x.label)+' <b>'+(pcount[x.label]||0)+'</b></span>').join(' ');
+ const opts='<option value="">全部工艺</option>'+legend.map(x=>'<option value="'+esc(x.key)+'"'+(ganttCtx.pt===x.key?' selected':'')+'>'+esc(x.label)+'</option>').join('');
+ const h='<p class="mut">APS 方案 <b>'+esc(cur.aps)+'</b> · <b>'+total+'</b> 条任务 / '+groups+' 个工位 · 时间范围 '+esc(t0.slice(0,10))+' ~ '+esc(t1.slice(0,10))
+  +' · <span class="late">红色 = 延期(LATE)</span>，其余颜色按工艺区分</p>'
+  +'<div class="row" style="margin:6px 0">工艺：'+chips+'</div>'
+  +'<div class="bom-legend">每个工位为一组，<b>每条任务独占一行</b>，横条位置=计划开工~完工；左侧标签显示 <b>物料编码 · 零件号 · 工序号 · 数量</b>（工序只显示序号，不显示工序编码），横向滚动看后续日期，表头按周刻度。点【全屏显示】铺满窗口。</div>'
+  +'<div class="row" style="margin:8px 0"><input id="ganttSearch" style="width:320px" placeholder="搜索：工位 / 物料 / 零件号 / 工序号 / 工艺" value="'+esc(ganttCtx.q)+'" oninput="ganttSearchChanged()">'
+  +'<select id="ganttProcess" onchange="ganttProcessChanged()">'+opts+'</select>'
+  +'<button class="ghost" onclick="exportGanttCsv()">导出 CSV</button>'+
+  '<button onclick="exportGanttXlsx()">导出 Excel</button>'+fullBtnHtml('gantt')+'<span id="ganttInfo" class="mut"></span></div>'
+  +'<div id="gantt"><div class="gantt-scale"><div class="g-label">物料 · 零件号 · 工序 · 数量</div>'+ticks+'</div><div id="ganttRows"></div></div>';
+ $('view').innerHTML=h;
+ renderGanttRows();restoreTableFull();}
+function ganttScale(){if(!ganttCtx.t0)return{a:0,b:1,span:1};
+ const a=new Date(ganttCtx.t0.slice(0,10).replace(/-/g,'/')).getTime(),b=new Date(ganttCtx.t1.slice(0,10).replace(/-/g,'/')).getTime();
+ return{a:a,b:b,span:Math.max(b-a,86400000)};}
+function ganttTicks(t0,t1){const s=ganttScale();let h='';
+ const d=new Date(s.a);d.setDate(d.getDate()-d.getDay());
+ while(d.getTime()<=s.b){const left=Math.max(0,((d.getTime()-s.a)/s.span*100)).toFixed(2);
+  h+='<div class="g-tick" style="position:absolute;left:'+left+'%;top:0;border-left:1px solid #c9cdd4;padding-left:2px">'+(d.getMonth()+1)+'/'+d.getDate()+'</div>';
+  d.setDate(d.getDate()+7);}
+ return h;}
+function ganttRowsFiltered(){const q=(ganttCtx.q||'').trim().toLowerCase(),pt=ganttCtx.pt||'';const out=[];
+ ganttCtx.groups.forEach(g=>{const vals=g.values.filter(v=>(!pt||v.process_type===pt)&&(!q||String(g.name).toLowerCase().includes(q)
+   ||String(v.label||'').toLowerCase().includes(q)||String(v.part_no||'').toLowerCase().includes(q)
+   ||String(v.op_seq||'').toLowerCase().includes(q)||String(v.op||'').toLowerCase().includes(q)
+   ||String(v.process_label||'').toLowerCase().includes(q)));
+  if(vals.length)out.push({name:g.name,values:vals});});
+ return out;}
+function ganttLabel(v){return [v.label,v.part_no,(v.op_seq?'工序'+v.op_seq:''),v.qty].filter(x=>x!==''&&x!=null).join(' · ');}
+function renderGanttRows(){const box=$('ganttRows');if(!box)return;
+ const groups=ganttRowsFiltered(),s=ganttScale(),token=++ganttCtx.token;
+ const total=groups.reduce((n,g)=>n+g.values.length,0);
+ const info=$('ganttInfo');if(info)info.textContent='可见 '+total+' 条 / '+ganttCtx.groups.reduce((n,g)=>n+g.values.length,0)+' 条 · '+groups.length+' 工位';
+ box.innerHTML='';let gi=0,vi=0;
+ const step=()=>{if(token!==ganttCtx.token)return;let html='',n=0;
+  while(gi<groups.length&&n<200){const g=groups[gi];
+   if(vi===0)html+='<div class="g-group">'+esc(g.name)+' ('+g.values.length+')</div>';
+   const v=g.values[vi];
+   const st=new Date(String(v.from).slice(0,19).replace(/-/g,'/')).getTime(),
+         et=new Date(String(v.to).slice(0,19).replace(/-/g,'/')).getTime();
+   const left=Math.max(0,((st-s.a)/s.span*100)).toFixed(2),width=Math.max(0.25,((et-st)/s.span*100)).toFixed(2);
+   const bg=v.status==='LATE'?'':'background:'+esc(v.process_color||'#4a6fb5')+';';
+   html+='<div class="g-row"><div class="g-label'+(isForecastRow(v)?' forecast':'')+'" title="'+esc(ganttLabel(v))+'">'+esc(ganttLabel(v))+'</div>'
+    +'<div class="g-track" style="width:100%"><div class="g-bar'+(v.status==='LATE'?' late':'')+'" title="'+esc(v.from+' ~ '+v.to+' · '+esc(v.process_label||'')+' · '+ganttLabel(v))+'" style="'+bg+'left:'+left+'%;width:'+width+'%"></div></div></div>';
+   n++;vi++;
+   if(vi>=g.values.length){gi++;vi=0;}}
+  box.insertAdjacentHTML('beforeend',html);
+  if(gi<groups.length)requestAnimationFrame(step);};
+ requestAnimationFrame(step);}
+function ganttSearchChanged(){ganttCtx.q=$('ganttSearch').value;renderGanttRows();}
+function ganttProcessChanged(){ganttCtx.pt=$('ganttProcess').value;renderGanttRows();}
+function exportGanttCsv(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const lines=[['工位','工艺','订单类型','物料','零件号','工序号','数量','开工','完工','状态','预警'].map(q).join(',')];
+ ganttRowsFiltered().forEach(g=>g.values.forEach(v=>lines.push([g.name,v.process_label||'',isForecastRow(v)?'预示':'正式',v.label,v.part_no,v.op_seq,v.qty,v.from,v.to,v.status,v.warning].map(q).join(','))));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='gantt_'+String(cur.aps||'').slice(0,16)+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportGanttXlsx(){
+ const heads=['工位','工艺','订单类型','物料','零件号','工序号','数量','开工','完工','状态','预警'];
+ const rows=[];ganttRowsFiltered().forEach(g=>g.values.forEach(v=>rows.push(
+  [g.name,v.process_label||'',isForecastRow(v)?'预示':'正式',v.label,v.part_no,v.op_seq,v.qty,v.from,v.to,v.status,v.warning])));
+ dlXlsx(heads,rows,[3,4],'gantt_'+String(cur.aps||'').slice(0,16)+'.xlsx');}
+async function viewGanttFor(id){cur.aps=id;setNav('gantt');await loadGantt();}
+async function loadIssue(){const id=cur.aps||cur.mrp;if(!id){$('view').innerHTML='<p class="mut">请先生成 MRP 或 APS</p>';return;}
+ const d=await api('/api/issues/'+id+'?limit=300');
+ $('view').innerHTML='<div class="row" style="margin:6px 0">'+fullBtnHtml('issueTable')+'</div>'+
+  '<div id="issueTable" class="scroll">'+table(['kind','code','message'],d,{kind:'类型',code:'物料/代码',message:'说明'})+'</div>';
+ restoreTableFull();}
+
+/* ---------- 后台配置：密码登录 → 服务器配置 / 字段映射配置 ---------- */
+let adminSub='server';
+const SERVER_FIELDS=[
+ ['MES_HOST','MES 服务器地址'],['MES_PORT','端口'],['MES_SERVICE','服务名'],
+ ['MES_USER','账号'],['MES_PASS','密码'],['MES_JDK','JDK 路径'],
+ ['MES_OJDBC','JDBC 驱动路径'],['API_HOST','监听地址（重启生效）'],['API_PORT','服务端口（重启生效）'],
+ ['CALENDAR_NO_AUTH','出勤设置免密（1=免密，0=恢复密码，即时生效）']
+];
+function renderAdminLogin(){
+ $('view').innerHTML='<div class="card"><h3>后台配置 · 密码登录</h3>'+
+  '<div class="row"><input id="adminPwd" type="password" placeholder="请输入后台密码" style="width:220px" onkeydown="if(event.key===\'Enter\')adminLogin()">'+
+  '<button onclick="adminLogin()">登录</button><span class="mut">默认密码 admin123，登录后请立即修改</span></div>'+
+  '<p id="adminErr" class="fail" style="margin-top:8px"></p></div>';
+}
+async function adminLogin(){
+ try{const d=await apiX('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({password:$('adminPwd').value})});
+  sessionStorage.setItem('apsAdminToken',d.token);await loadAdmin();
+ }catch(e){$('adminErr').textContent=e.message;}
+}
+const ADMIN_SUB_LABELS={server:'服务器配置',map:'字段映射配置',plan:'MRP分类配置',process:'工艺排产参数',attendance:'考勤系统配置'};
+function renderAdminPanel(){
+ $('view').innerHTML='<div class="sheets" id="adminTabs">'+
+  Object.keys(ADMIN_SUB_LABELS).map(k=>'<button class="'+(adminSub===k?'on':'')+'" onclick="adminSubTab(\''+k+'\')">'+ADMIN_SUB_LABELS[k]+'</button>').join('')+'</div>'+
+  '<div class="row" style="margin-bottom:10px">'+
+  '<input id="oldPwd" type="password" placeholder="原密码" style="width:130px">'+
+  '<input id="newPwd" type="password" placeholder="新密码" style="width:130px">'+
+  '<button class="ghost" onclick="adminChangePwd()">修改密码</button>'+
+  '<button class="danger" onclick="adminLogout()">退出后台</button>'+
+  '<span id="adminErr" class="fail"></span></div><div id="adminBody"></div>';
+}
+function adminSubTab(k){
+ adminSub=k;
+ document.querySelectorAll('#adminTabs button').forEach(b=>b.classList.toggle('on',
+  b.textContent.trim()===ADMIN_SUB_LABELS[k]));
+ k==='map'?loadMap():k==='plan'?loadPlan():k==='process'?loadProcess():k==='attendance'?loadAdminAttendance():loadServer();
+}
+async function loadAdminAttendance(){
+ // 考勤系统「数据库连接参数」配置（不是出勤日历页面本身）。出勤日历仍在独立 /calendar 维护。
+ try{const d=await apiX('/api/admin/attendance-config');const v=d.values||{};
+  const f=[['host','数据库服务器 IP'],['db','数据库名'],['user','账号'],['password','密码'],['note','备注']];
+  $('adminBody').innerHTML='<div class="card"><h3>考勤系统数据库连接配置</h3>'+
+   '<p class="mut">这里维护考勤库（SQL Server）的连接参数，供【班次导入 / 重新同步】只读取数使用；配置只存本地，不写考勤库。出勤日历（总日历/班次/车间/异常）仍在独立页面维护。</p>'+
+   '<div class="row" style="flex-wrap:wrap;gap:8px">'+f.map(([k,l])=>
+    '<label style="display:flex;flex-direction:column;gap:3px"><span>'+l+'</span>'+
+    '<input id="attCfg_'+k+'" type="'+(k==='password'?'password':'text')+'" value="'+(v[k]||'').replace(/"/g,'&quot;')+'" style="width:'+(k==='note'?'360px':'200px')+'"></label>').join('')+'</div>'+
+   '<div class="row" style="margin-top:12px"><button onclick="saveAdminAttendance()">保存配置</button>'+
+   '<button class="ghost" onclick="testAdminAttendance()">测试连接</button>'+
+   '<button class="ghost" onclick="syncAdminAttendance()">重新同步考勤数据</button>'+
+   '<span id="attCfgMsg" class="mut"></span></div>'+
+   '<p class="mut" style="margin-top:10px">配置文件：'+d.file+'</p></div>';
+ }catch(e){$('adminBody').innerHTML='<div class="card fail">加载考勤配置失败：'+e.message+'</div>';}
+}
+async function saveAdminAttendance(){
+ const vals={};['host','db','user','password','note'].forEach(k=>vals[k]=$('attCfg_'+k).value.trim());
+ try{await apiX('/api/admin/attendance-config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({values:vals})});
+  $('attCfgMsg').textContent='已保存（'+new Date().toLocaleTimeString()+'）';$('attCfgMsg').className='ok';}
+ catch(e){$('attCfgMsg').textContent='保存失败：'+e.message;$('attCfgMsg').className='fail';}
+}
+async function testAdminAttendance(){
+ $('attCfgMsg').textContent='测试中…';$('attCfgMsg').className='mut';
+ try{await apiX('/api/admin/attendance-config/test',{method:'POST'});
+  $('attCfgMsg').textContent='连接成功（只读 SELECT 1）';$('attCfgMsg').className='ok';}
+ catch(e){$('attCfgMsg').textContent='连接失败：'+e.message;$('attCfgMsg').className='fail';}
+}
+async function syncAdminAttendance(){
+ $('attCfgMsg').textContent='同步中（可能需数十秒）…';$('attCfgMsg').className='mut';
+ try{const d=await apiX('/api/attendance/sync',{method:'POST'});
+  $('attCfgMsg').textContent='同步完成'+(d.output?'：'+d.output.slice(-80):'');$('attCfgMsg').className='ok';}
+ catch(e){$('attCfgMsg').textContent='同步失败：'+e.message;$('attCfgMsg').className='fail';}
+}
+async function loadAdmin(){
+ if(!adminToken()){renderAdminLogin();return;}
+ try{await apiX('/api/admin/check');renderAdminPanel();
+  adminSub==='map'?await loadMap():adminSub==='plan'?await loadPlan():adminSub==='process'?await loadProcess():adminSub==='attendance'?await loadAdminAttendance():await loadServer();}
+ catch(e){sessionStorage.removeItem('apsAdminToken');renderAdminLogin();}
+}
+async function adminLogout(){
+ try{await apiX('/api/admin/logout',{method:'POST'});}catch(e){}
+ sessionStorage.removeItem('apsAdminToken');renderAdminLogin();
+}
+async function adminChangePwd(){
+ try{const d=await apiX('/api/admin/password',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({old:$('oldPwd').value,new:$('newPwd').value})});
+  sessionStorage.removeItem('apsAdminToken');renderAdminLogin();$('adminErr').className='ok';
+  $('adminErr').textContent=d.note||'密码已修改';
+ }catch(e){$('adminErr').textContent=e.message;}
+}
+async function loadServer(){
+ try{const d=await apiX('/api/admin/server');
+  let h='<div class="card"><h3>MES 连接与服务参数</h3><table><thead><tr><th>配置项</th><th>当前值</th></tr></thead><tbody>';
+  SERVER_FIELDS.forEach(([k,label])=>{h+='<tr><td>'+esc(label)+'</td><td><input id="sv_'+k+'" value="'+esc(d.values[k]||'')+'" style="width:420px"></td></tr>';});
+  h+='</tbody></table><div class="row" style="margin-top:10px"><button onclick="saveServer()">保存服务器配置</button>'+
+   '<span class="mut">MES 连接 / JDK / JDBC 保存后立即生效；监听地址 / 端口需重启服务。文件：'+esc(d.file)+'</span>'+
+   '<span id="serverMsg"></span></div></div>';
+  let a={values:{},status:{},file:''};
+  try{a=await apiX('/api/admin/auto-sync');}catch(e){}
+  const av=a.values||{},as=a.status||{};
+  h+='<div class="card" style="margin-top:12px"><h3>每日自动同步 MES 快照</h3>'+
+   '<div class="row" style="gap:14px;flex-wrap:wrap">'+
+   '<label><input type="checkbox" id="as_enabled" '+(av.enabled?'checked':'')+'> 启用每日自动同步</label>'+
+   '<label>每天 <input id="as_time" value="'+esc(av.time||'02:00')+'" style="width:80px" placeholder="HH:MM"></label>'+
+   '<label><input type="checkbox" id="as_catch_up" '+(av.catch_up?'checked':'')+'> 服务启动后补跑当天未执行的同步</label>'+
+   '</div><div class="row" style="gap:14px;flex-wrap:wrap;margin-top:8px">'+
+   '<label>起始日期 <input id="as_start" value="'+esc(av.start||'')+'" style="width:130px" placeholder="留空=沿用上次"></label>'+
+   '<label>结束日期 <input id="as_end" value="'+esc(av.end||'')+'" style="width:130px" placeholder="留空=沿用上次"></label>'+
+   '<label><input type="checkbox" id="as_clear" '+(av.clear_demand_batches?'checked':'')+'> 同步后清空需求批次（一般不建议）</label>'+
+   '</div><div class="row" style="margin-top:10px"><button onclick="saveAutoSync()">保存自动同步设置</button>'+
+   '<span class="mut">下次：'+esc(as.next_at||'—')+' · 上次：'+esc(as.last_status==='ok'?fmtTs(as.last_at):(as.last_status==='error'?'失败 '+fmtTs(as.last_at):'尚未执行'))+
+   ' · 配置文件：'+esc(a.file||'')+'</span><span id="autoSyncMsg"></span></div>'+
+   '<div class="mut" style="margin-top:8px">自动同步只刷新 MES 快照，默认<b>不清空</b>已提取订单 / MRP / APS；'+
+   '手动点【重新同步】仍会清空需求批次。服务进程内调度，无需 Windows 计划任务；改配置后立即生效。</div></div>';
+  $('adminBody').innerHTML=h;
+ }catch(e){$('adminBody').innerHTML='<p class="fail">加载失败：'+esc(e.message)+'</p>';}
+}
+async function saveAutoSync(){
+ const values={enabled:$('as_enabled').checked,time:$('as_time').value.trim(),
+  start:$('as_start').value.trim(),end:$('as_end').value.trim(),
+  clear_demand_batches:$('as_clear').checked,catch_up:$('as_catch_up').checked};
+ try{const d=await apiX('/api/admin/auto-sync',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({values:values})});
+  $('autoSyncMsg').className='done';$('autoSyncMsg').textContent=d.note||'已保存';
+  await snapshot();
+ }catch(e){$('autoSyncMsg').className='fail';$('autoSyncMsg').textContent='保存失败：'+e.message;}
+}
+async function saveServer(){
+ const values={};SERVER_FIELDS.forEach(([k])=>values[k]=$('sv_'+k).value.trim());
+ try{const d=await apiX('/api/admin/server',{method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({values:values})});
+  $('serverMsg').className='done';$('serverMsg').textContent=d.restart_required?'已保存，监听地址/端口需重启服务':'已保存并立即生效';
+  await snapshot();
+ }catch(e){$('serverMsg').className='fail';$('serverMsg').textContent='保存失败：'+e.message;}
+}
+
+/* ---------- 字段映射配置：源表 / 字段 / 转换 / 过滤条件全部可改 ---------- */
+function fieldOptions(tbl,cur){
+  const fs=ALLF[String(tbl||'').toUpperCase()]||[];
+  let h='<option value="">— 不选 —</option>';
+  fs.forEach(f=>{h+='<option value="'+esc(f.name)+'"'+(f.name===cur?' selected':'')+'>'+esc(f.name)+' ['+esc(f.type)+']</option>';});
+  if(cur&&!fs.some(f=>f.name===cur))h+='<option value="'+esc(cur)+'" selected>'+esc(cur)+' (当前·表中未找到)</option>';
+  return h;
+}
+function tableOptions(cur){
+  let h='';
+  TBLIST.forEach(t=>{h+='<option value="'+esc(t)+'"'+(t===cur?' selected':'')+'>'+esc(t)+'</option>';});
+  if(cur&&!TBLIST.includes(cur))h='<option value="'+esc(cur)+'" selected>'+esc(cur)+' (当前)</option>'+h;
+  return h;
+}
+function transOptions(cur){
+  let h='';
+  Object.keys(TRANS).forEach(k=>{h+='<option value="'+esc(k)+'"'+(k===cur?' selected':'')+'>'+esc(TRANS[k])+'</option>';});
+  if(cur&&!Object.prototype.hasOwnProperty.call(TRANS,cur))h='<option value="'+esc(cur)+'" selected>'+esc(cur)+'</option>'+h;
+  return h;
+}
+function refreshFields(name,tbl){
+  Object.keys(MAP.tables[name].fields).forEach(alias=>{
+    const sel=$('f_'+name+'_'+alias);
+    if(sel){const c=sel.value;sel.innerHTML=fieldOptions(tbl,c);}
+  });
+}
+function switchTable(name){const t=$('tbl_'+name).value;$('tblx_'+name).value=t;refreshFields(name,t);}
+function switchTableX(name){const t=$('tblx_'+name).value.trim().toUpperCase();$('tbl_'+name).value=t;refreshFields(name,t);}
+function renderMap(){
+  let h='<div class="row" style="margin-bottom:10px">'+
+   '<label>取数起 <input id="mStart" value="2026-01-01" style="width:110px"></label>'+
+   '<label>取数止 <input id="mEnd" value="2026-03-01" style="width:110px"></label>'+
+   '<button class="ghost" onclick="saveMap(false)">保存配置</button>'+
+   '<button onclick="saveMap(true)">保存并同步</button>'+
+   '<button class="ghost" onclick="previewMap()">预览 SQL</button>'+
+   '<button class="ghost" onclick="resetMap()">恢复默认</button>'+
+   '<span id="mapMsg" class="mut"></span></div>'+
+   '<div class="mut" style="margin-bottom:8px">本地别名固定（引擎依赖，不可改）；只改「源表名 / MES 字段 / 转换 / WHERE」。表达式与常量属高级项，填了会覆盖下拉所选字段。改完点【保存并同步】重新取数即生效，无需改源码。</div>'+
+   '<div id="sqlPreview"></div>';
+  ORDER.forEach((name,i)=>{
+    const s=MAP.tables[name];
+    const isCustom=!!s.custom_sql;
+    h+='<details class="map-t"'+(i===0?' open':'')+'><summary>'+esc(name)+' · '+esc(s.label||'')+' · 源表 '+esc(s.source_table)+' · '+Object.keys(s.fields).length+' 字段'+(isCustom?' · <b style="color:var(--late,#c0392b)">固定SQL取数</b>':'')+'</summary>'+
+       '<div class="map-body">'+(isCustom?'<div class="bom-legend" style="margin-bottom:8px">该表用<b>固定取数 SQL</b>（复杂 UNION ALL，结存口径），下方源表/字段下拉<b>不参与取数</b>，仅供对照。要改口径请改 config/mapping.json 里的 custom_sql 后重新同步。字段别名（mrl_gid/qty）固定不可改。</div><div class="sqlbox"><pre>'+esc(s.custom_sql)+'</pre></div>':'')+'<div class="row" style="margin-bottom:8px">'+
+       '<label>源表 <select class="wide" id="tbl_'+name+'" onchange="switchTable(\''+name+'\')">'+tableOptions(s.source_table)+'</select></label>'+
+       '<label>或手填 <input class="wide" id="tblx_'+name+'" value="'+esc(s.source_table)+'" onchange="switchTableX(\''+name+'\')"></label>'+
+       '<label>WHERE <input class="wide" id="w_'+name+'" value="'+esc(s.where||'')+'" placeholder="支持 {start} {end}"></label>'+
+       '<label>LIMIT <input id="l_'+name+'" type="number" value="'+(+s.limit||0)+'" style="width:80px"></label>'+
+       '<label>GROUP BY <input id="g_'+name+'" value="'+esc(s.group_by||'')+'" style="width:130px"></label>'+
+       '</div><table><thead><tr><th>本地别名</th><th>含义</th><th>MES 字段（下拉选）</th><th>转换</th><th>表达式</th><th>常量</th></tr></thead><tbody>';
+    Object.keys(s.fields).forEach(alias=>{
+      const it=s.fields[alias];
+      h+='<tr><td><b>'+esc(alias)+'</b></td><td>'+esc(it.label||'')+'</td>'+
+        '<td><select id="f_'+name+'_'+alias+'">'+fieldOptions(s.source_table,it.field)+'</select></td>'+
+        '<td><select id="t_'+name+'_'+alias+'">'+transOptions(it.transform||'')+'</select></td>'+
+        '<td><input id="e_'+name+'_'+alias+'" value="'+esc(it.expr||'')+'" style="width:190px" placeholder="如 NVL(SUM(QTY),0)"></td>'+
+        '<td><input id="c_'+name+'_'+alias+'" value="'+esc(it.const===undefined?'':it.const)+'" style="width:60px" placeholder="0"></td></tr>';
+    });
+    h+='</tbody></table></div></details>';
+  });
+  ($('adminBody')||$('view')).innerHTML=h;
+}
+function collectMap(){
+  const out=JSON.parse(JSON.stringify(MAP));
+  ORDER.forEach(name=>{
+    const s=out.tables[name];
+    if(s.custom_sql)return; // 固定SQL表：source_table/字段均不参与取数，原样保留避免被下拉覆盖
+    s.source_table=($('tblx_'+name).value||$('tbl_'+name).value||'').trim().toUpperCase();
+    s.where=$('w_'+name).value.trim();
+    s.limit=+$('l_'+name).value||0;
+    s.group_by=$('g_'+name).value.trim();
+    Object.keys(s.fields).forEach(alias=>{
+      const it=s.fields[alias];
+      it.field=$('f_'+name+'_'+alias).value;
+      it.transform=$('t_'+name+'_'+alias).value;
+      it.expr=$('e_'+name+'_'+alias).value.trim();
+      const cv=$('c_'+name+'_'+alias).value.trim();
+      if(cv==='')delete it.const; else it.const=isNaN(+cv)?cv:+cv;
+    });
+  });
+  return out;
+}
+async function loadMap(){
+  ($('adminBody')||$('view')).innerHTML='<p class="mut">加载映射配置与 MES 元数据…</p>';
+  try{
+    const d=await apiX('/api/mapping');
+    MAP=d.mapping;ORDER=d.order;TRANS=d.mapping.transforms||{};
+    const [af,tl]=await Promise.all([apiX('/api/meta/all-fields'),apiX('/api/meta/tables')]);
+    ALLF=af;TBLIST=tl.tables;
+    renderMap();
+  }catch(e){($('adminBody')||$('view')).innerHTML='<p class="late">加载失败：'+esc(e.message)+'</p>';}
+}
+async function saveMap(doSync){
+  try{
+    const out=collectMap();
+    $('mapMsg').textContent='保存中…';
+    const j=await apiX('/api/mapping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)});
+    MAP=out;
+    if(doSync){
+      $('mapMsg').textContent='按新配置同步中…';
+      await apiX('/api/sync?start='+encodeURIComponent($('mStart').value)+'&end='+encodeURIComponent($('mEnd').value),{method:'POST'});
+      await snapshot();
+    }
+    $('mapMsg').textContent='已保存'+(doSync?'并同步':'')+' · '+fmtTs(j.updated_at);
+  }catch(e){$('mapMsg').textContent='失败：'+e.message;}
+}
+async function previewMap(){
+  try{
+    const out=collectMap();
+    const p=await apiX('/api/mapping/preview',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({start:$('mStart').value,end:$('mEnd').value,mapping:out})});
+    $('sqlPreview').innerHTML='<h3>生成的取数 SQL（仅预览，未执行）</h3>'+p.map(x=>
+      '<div class="sqlbox"><b>'+esc(x.table)+'</b> <span class="mut">'+esc(x.columns.join(','))+'</span><pre>'+esc(x.sql)+'</pre></div>').join('');
+  }catch(e){$('sqlPreview').innerHTML='<p class="late">预览失败：'+esc(e.message)+'</p>';}
+}
+async function resetMap(){
+  if(!window.confirm('恢复出厂字段映射？当前配置会自动备份为 mapping.json.bak'))return;
+  try{await apiX('/api/mapping/reset',{method:'POST'});await loadMap();$('mapMsg').textContent='已恢复默认';}
+  catch(e){$('mapMsg').textContent='失败：'+e.message;}
+}
+
+/* ---------- MRP 分类配置：规则从上到下命中即归类，条件之间为「或」 ---------- */
+let PLANCFG=null;
+const PLAN_FIELDS=[['code_prefixes','编码前缀'],['area_keywords','区域关键字'],
+  ['work_center_keywords','工作中心关键字'],['item_types','物料类型']];
+function planArr(v){return String(v||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);}
+function renderPlan(){
+  const c=PLANCFG||{rules:[]};
+  let h='<div class="card"><h3>MRP 结果分类规则</h3>'+
+   '<p class="mut">规则<b>从上到下</b>匹配，命中第一条即归类；同一行内多个条件为「或」关系。'+
+   '改完点【保存】<b>立即生效</b>，无需重启或改源码。关键字用逗号分隔。</p>'+
+   '<div class="scroll" style="max-height:520px"><table><thead><tr><th>顺序</th><th>编码</th><th>分类名称</th>'+
+   PLAN_FIELDS.map(f=>'<th>'+f[1]+'</th>').join('')+'<th>无路线</th><th>操作</th></tr></thead><tbody>';
+  c.rules.forEach((r,i)=>{
+    h+='<tr><td>'+(i+1)+'</td>'+
+      '<td><input id="pc_key_'+i+'" value="'+esc(r.key||'')+'" style="width:64px"></td>'+
+      '<td><input id="pc_label_'+i+'" value="'+esc(r.label||'')+'" style="width:110px"></td>'+
+      PLAN_FIELDS.map(f=>'<td><input id="pc_'+f[0]+'_'+i+'" value="'+esc((r[f[0]]||[]).join(','))+'" style="width:110px" placeholder="逗号分隔"></td>').join('')+
+      '<td><input type="checkbox" id="pc_nr_'+i+'"'+(r.no_route?' checked':'')+'></td>'+
+      '<td><button class="ghost" onclick="planMove('+i+',-1)">↑</button> '+
+      '<button class="ghost" onclick="planMove('+i+',1)">↓</button> '+
+      '<button class="danger" onclick="planDel('+i+')">删</button></td></tr>';
+  });
+  h+='</tbody></table></div>'+
+   '<div class="row" style="margin-top:10px"><button class="ghost" onclick="planAdd()">+ 新增分类</button>'+
+   '<label>拆分列表名 <input id="pc_all_label" value="'+esc(c.all_label||'拆分列表')+'" style="width:100px"></label>'+
+   '<label>未分类名 <input id="pc_fallback_label" value="'+esc(c.fallback_label||'未分类')+'" style="width:110px"></label>'+
+   '<button onclick="savePlan()">保存分类配置</button>'+
+   '<button class="ghost" onclick="resetPlan()">恢复默认</button>'+
+   '<span id="planMsg" class="mut"></span></div>'+
+   '<p class="mut" style="margin-top:8px">提示：编码前缀按物料编码开头匹配（采购=01,04）；区域/工作中心关键字按名称包含匹配；'+
+   '无路线=没有工艺路线的零件。文件：'+esc(c._file||'')+'</p></div>';
+  ($('adminBody')||$('view')).innerHTML=h;
+}
+function planCollect(){
+  const c=JSON.parse(JSON.stringify(PLANCFG||{rules:[]}));
+  c._file=PLANCFG&&PLANCFG._file;
+  c.rules=c.rules.map((r,i)=>{
+    const out={key:($('pc_key_'+i).value||'').trim(),label:($('pc_label_'+i).value||'').trim()};
+    PLAN_FIELDS.forEach(f=>{const a=planArr($('pc_'+f[0]+'_'+i).value);if(a.length)out[f[0]]=a;});
+    if($('pc_nr_'+i).checked)out.no_route=true;
+    if(r.note)out.note=r.note;
+    return out;
+  });
+  c.all_label=($('pc_all_label').value||'').trim()||'拆分列表';
+  c.fallback_label=($('pc_fallback_label').value||'').trim()||'未分类';
+  c.fallback_key=c.fallback_key||'ALL';
+  return c;
+}
+function planAdd(){
+  PLANCFG=planCollect();PLANCFG.rules.push({key:'',label:'新分类',area_keywords:[]});renderPlan();}
+function planDel(i){
+  if(!window.confirm('删除这条分类规则？'))return;
+  PLANCFG=planCollect();PLANCFG.rules.splice(i,1);renderPlan();}
+function planMove(i,d){
+  PLANCFG=planCollect();const j=i+d;
+  if(j<0||j>=PLANCFG.rules.length)return;
+  const t=PLANCFG.rules[i];PLANCFG.rules[i]=PLANCFG.rules[j];PLANCFG.rules[j]=t;
+  renderPlan();}
+async function savePlan(){
+  try{
+    const out=planCollect();delete out._file;$('planMsg').textContent='保存中…';
+    const j=await apiX('/api/plan-categories',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)});
+    $('planMsg').className='done';$('planMsg').textContent='已保存并生效 · '+fmtTs(j.updated_at);
+    PLANCFG=(await apiX('/api/plan-categories')).config;
+  }catch(e){$('planMsg').className='fail';$('planMsg').textContent='保存失败：'+e.message;}
+}
+async function resetPlan(){
+  if(!window.confirm('恢复默认分类规则？当前配置会被覆盖。'))return;
+  try{const j=await apiX('/api/plan-categories/reset',{method:'POST'});
+   PLANCFG=j.config;renderPlan();$('planMsg').className='done';$('planMsg').textContent=j.note||'已恢复默认';}
+  catch(e){$('planMsg').className='fail';$('planMsg').textContent='失败：'+e.message;}
+}
+async function loadPlan(){
+  ($('adminBody')||$('view')).innerHTML='<p class="mut">加载分类配置…</p>';
+  try{const d=await apiX('/api/plan-categories');PLANCFG=d.config;PLANCFG._file=d.file;renderPlan();}
+  catch(e){($('adminBody')||$('view')).innerHTML='<p class="late">加载失败：'+esc(e.message)+'</p>';}
+}
+/* ---------- 工艺区分 + 限制参数：规则与 params 全在后台改，改完立即生效 ---------- */
+let PROCCFG=null;
+const PROC_FIELDS=[['area_keywords','区域关键字'],['work_center_keywords','工作中心关键字'],['op_keywords','工序关键字']];
+const procArr=v=>String(v||'').split(/[,，]/).map(x=>x.trim()).filter(Boolean);
+function renderProcess(){
+ const c=PROCCFG||{rules:[],fallback:{}};
+ let h='<div class="card"><h3>工艺区分与排产限制参数</h3>'+
+  '<div class="bom-legend">规则<b>从上往下</b>匹配，区域/工作中心/工序名称包含任一关键字即命中；命中后不再往下匹配。'+
+  '<b>params 是限制参数</b>（JSON 对象，如 {"batch_size": 20}），当前只保存不参与计算，后续限制直接在这里加键即可，无需改源码。'+
+  '保存后任务/甘特按新规则立即展示；限制参数在下次生成 APS 时读取。文件：'+esc(c._file||'')+'</div>'+
+  '<div class="scroll" style="max-height:520px"><table><thead><tr><th>顺序</th><th>编码</th><th>工艺名称</th>'+
+  PROC_FIELDS.map(f=>'<th>'+f[1]+'</th>').join('')+'<th>颜色</th><th style="min-width:220px">限制参数 params (JSON)</th><th>操作</th></tr></thead><tbody>';
+ (c.rules||[]).forEach((r,i)=>{
+  h+='<tr><td>'+(i+1)+'</td>'+
+   '<td><input id="pr_key_'+i+'" value="'+esc(r.key||'')+'" style="width:56px"></td>'+
+   '<td><input id="pr_label_'+i+'" value="'+esc(r.label||'')+'" style="width:90px"></td>'+
+   PROC_FIELDS.map(f=>'<td><input id="pr_'+f[0]+'_'+i+'" value="'+esc((r[f[0]]||[]).join(','))+'" style="width:110px" placeholder="逗号分隔"></td>').join('')+
+   '<td><input id="pr_color_'+i+'" value="'+esc(r.color||'')+'" style="width:86px"></td>'+
+   '<td><textarea id="pr_params_'+i+'" rows="2" style="width:220px">'+esc(JSON.stringify(r.params||{}))+'</textarea></td>'+
+   '<td><button class="ghost" onclick="procMove('+i+',-1)">↑</button> <button class="ghost" onclick="procMove('+i+',1)">↓</button> <button class="danger" onclick="procDel('+i+')">删</button></td></tr>';
+ });
+ h+='</tbody></table></div>'+
+  '<div class="row" style="margin-top:10px"><button class="ghost" onclick="procAdd()">+ 新增工艺</button>'+
+  '<label>兜底编码 <input id="pr_fb_key" value="'+esc((c.fallback||{}).key||'')+'" style="width:56px"></label>'+
+  '<label>兜底名称 <input id="pr_fb_label" value="'+esc((c.fallback||{}).label||'')+'" style="width:90px"></label>'+
+  '<label>颜色 <input id="pr_fb_color" value="'+esc((c.fallback||{}).color||'')+'" style="width:86px"></label>'+
+  '<label>参数 <textarea id="pr_fb_params" rows="2" style="width:180px">'+esc(JSON.stringify((c.fallback||{}).params||{}))+'</textarea></label></div>'+
+  '<div class="row" style="margin-top:10px"><button onclick="saveProcess()">保存工艺配置</button>'+
+  '<button class="ghost" onclick="resetProcess()">恢复默认</button><span id="procMsg" class="mut"></span></div></div>';
+ ($('adminBody')||$('view')).innerHTML=h;
+}
+function processCollect(){
+ const c=JSON.parse(JSON.stringify(PROCCFG||{rules:[]}));c._file=PROCCFG&&PROCCFG._file;
+ const parse=(v,where)=>{try{const o=JSON.parse(v||'{}');if(!o||typeof o!=='object'||Array.isArray(o))throw new Error('须为 JSON 对象');return o;}
+  catch(e){throw new Error(where+' 参数不是合法 JSON 对象：'+e.message);}};
+ c.rules=(c.rules||[]).map((r,i)=>{
+  const out={key:$('pr_key_'+i).value.trim(),label:$('pr_label_'+i).value.trim()};
+  PROC_FIELDS.forEach(f=>{const a=procArr($('pr_'+f[0]+'_'+i).value);if(a.length)out[f[0]]=a;});
+  out.color=$('pr_color_'+i).value.trim()||'#777777';
+  out.params=parse($('pr_params_'+i).value,'第 '+(i+1)+' 条工艺');
+  return out;});
+ c.fallback={key:$('pr_fb_key').value.trim(),label:$('pr_fb_label').value.trim(),
+  color:$('pr_fb_color').value.trim()||'#777777',params:parse($('pr_fb_params').value,'兜底工艺')};
+ return c;
+}
+function procAdd(){try{PROCCFG=processCollect();}catch(e){$('procMsg').className='fail';$('procMsg').textContent=e.message;return;}
+ PROCCFG.rules.push({key:'',label:'新工艺',area_keywords:[],work_center_keywords:[],op_keywords:[],color:'#777777',params:{}});renderProcess();}
+function procDel(i){if(!window.confirm('删除这条工艺规则？'))return;
+ try{PROCCFG=processCollect();}catch(e){$('procMsg').className='fail';$('procMsg').textContent=e.message;return;}
+ PROCCFG.rules.splice(i,1);renderProcess();}
+function procMove(i,d){try{PROCCFG=processCollect();}catch(e){$('procMsg').className='fail';$('procMsg').textContent=e.message;return;}
+ const j=i+d;if(j<0||j>=PROCCFG.rules.length)return;
+ const t=PROCCFG.rules[i];PROCCFG.rules[i]=PROCCFG.rules[j];PROCCFG.rules[j]=t;renderProcess();}
+async function saveProcess(){
+ try{const out=processCollect();delete out._file;$('procMsg').textContent='保存中…';
+  await apiX('/api/process-types',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(out)});
+  PROCCFG=(await api('/api/process-types')).config;renderProcess();
+  $('procMsg').className='done';$('procMsg').textContent='已保存并生效 · '+fmtTs(PROCCFG.updated_at||'');
+ }catch(e){$('procMsg').className='fail';$('procMsg').textContent='保存失败：'+e.message;}
+}
+async function resetProcess(){
+ if(!window.confirm('恢复默认工艺规则与参数？当前配置会被覆盖。'))return;
+ try{const j=await apiX('/api/process-types/reset',{method:'POST'});PROCCFG=j.config;renderProcess();
+  $('procMsg').className='done';$('procMsg').textContent=j.note||'已恢复默认';}
+ catch(e){$('procMsg').className='fail';$('procMsg').textContent='失败：'+e.message;}
+}
+async function loadProcess(){
+ ($('adminBody')||$('view')).innerHTML='<p class="mut">加载工艺配置…</p>';
+ try{const d=await api('/api/process-types');PROCCFG=d.config;PROCCFG._file=d.file;renderProcess();}
+ catch(e){($('adminBody')||$('view')).innerHTML='<p class="late">加载失败：'+esc(e.message)+'</p>';}
+}
+/* ============ 阶段 48：负荷分析 / 缺件提醒 ============ */
+let loadCtx={source:'AUTO',gran:'day',group_by:'',run_id:'',data:null,dirty:false};
+// 计划（包装/MRP/APS）重算后把负荷分析缓存标脏：下次进入负荷分析页自动按当前来源重新请求，
+// 避免切回页签只重绘旧数据、看起来「重新生成后没变化」。
+function invalidateLoad(){loadCtx.dirty=true;loadCtx.run_id='';}
+let shortCtx={days:7,include_forecast:false,run_id:'',shop:'',data:null};
+const LOAD_COLORS=['#3370ff','#34b359','#f5a623','#8e5bd0','#e05252','#00a7b5','#8d6e63','#7b8794'];
+const LOAD_SRC=[['AUTO','自动（优先已算 APS）'],['APS','APS 排程计划'],['MRP','MRP 需求计划'],['PACK','包装计划']];
+const LOAD_GRAN=[['day','日'],['week','周'],['month','月']];
+const LOAD_GROUPS={
+ APS:[['process','工艺分类'],['work_center','工作中心'],['equip','设备'],['work_cell','工位']],
+ MRP:[['plan','计划分类'],['item_type','物料类型'],['level','BOM 层级']],
+ PACK:[['pack_mode','包装方式'],['pack_type','包装大类'],['cus_name','客户'],['sxd_name','仕向地']]};
+function loadGroupOpts(){const src=loadCtx.data&&loadCtx.data.source!=='AUTO'?loadCtx.data.source:loadCtx.source;
+ return (LOAD_GROUPS[src]||LOAD_GROUPS.APS).map(([k,n])=>[k,n]);}
+function loadSrcLabel(k){return (LOAD_SRC.find(x=>x[0]===k)||['','自动'])[1];}
+function loadGroupLabel(k){return ((loadGroupOpts().find(x=>x[0]===k)||['',''])[1]);}
+function loadExtraText(r,src){let a=[];if(Number(r.late))a.push('超期 '+r.late);
+ if(src==='PACK'){if(Number(r.over))a.push('超配员 '+r.over);if(Number(r.missing))a.push('缺工时 '+r.missing);}
+ else if(src==='MRP'&&Number(r.missing))a.push('缺口 '+r.missing);
+ return a.join(' / ')||'—';}
+/* 包装按方式分析时，把同一方式的各期间排在一起并加分组标题，便于逐方式看负荷 */
+function loadTableHtml(d,cols,titles,fmt){
+ const raw=d.rows||[];
+ if(d.source!=='PACK'||d.group_by!=='pack_mode'||!raw.length)return table(cols,raw,titles,fmt);
+ const groups=(d.groups||[]).filter(g=>raw.some(r=>r.group===g));
+ const periods=d.periods||[];
+ const heads=cols.map(c=>'<th>'+esc(titles[c]||c)+'</th>').join('');
+ let h='<table><thead><tr>'+heads+'</tr></thead><tbody>';
+ groups.forEach(g=>{
+  h+='<tr class="load-group-head"><td colspan="'+cols.length+'">'+esc(g)+'</td></tr>';
+  const rs=raw.filter(r=>r.group===g).sort((a,b)=>periods.indexOf(a.period)-periods.indexOf(b.period));
+  rs.forEach(r=>{h+='<tr class="'+rowClass(r)+'">'+cols.map(c=>'<td>'+(fmt&&fmt[c]?fmt[c](r[c],r):esc(r[c]))+'</td>').join('')+'</tr>';});
+ });
+ return h+'</tbody></table>';}
+function viewLoadIntro(){
+ const d=loadCtx.data;
+ $('view').innerHTML='<p class="mut">在结果区域<b>单击右键</b>，选择「依据已算的计划生成汇总负荷表」；也可直接点下方按钮。</p>'+
+  '<div class="card" style="padding:10px;margin:8px 0"><b>汇总口径</b><div class="bom-legend">'+
+  'APS=按计划开工日统计负荷工时；MRP=按需求交期统计净需求；包装=按包装方式/客户/仕向地统计包装工时，并按各组出勤×班次×配员计算<b>负荷率</b>。'+
+  '均可切换 <b>日 / 周（ISO 周）/ 月</b>，并分正式与预示（表格沿用全站淡黄底色）。人数取同一分组同一期间的<b>同时在岗峰值</b>（包装按方式分组时同一方式各期间合并显示）。</div></div>'+
+  '<div class="row"><button onclick="ctxGenerate()">依据已算的计划生成汇总负荷表</button>'+
+  '<span class="ctx-hint">右键菜单可指定 APS / MRP / 包装计划</span></div>'+
+  (d&&d.error?'<p class="fail">'+esc(d.error)+'</p>':'');}
+async function viewLoad(){
+ setNav('load');
+ if(loadCtx.dirty&&loadCtx.data){loadCtx.dirty=false;await ctxGenerate();return;}
+ if(!loadCtx.data){viewLoadIntro();return;}
+ renderLoad();}
+async function ctxGenerate(src,fromCtx){
+ if(fromCtx){loadCtx.source=src||'AUTO';loadCtx.run_id='';}
+ // 下拉框/按钮调用不带 src，必须传 loadCtx.source；否则 URL 会变成 source=undefined，
+ // 后端按未知来源回退自动选源（优先 APS），表现为「选了包装计划却跳回 APS」。
+ const source=fromCtx?(src||'AUTO'):(loadCtx.source||'AUTO');
+ hideCtx();
+ if($('view'))$('view').innerHTML='<p class="mut">正在依据已算计划生成汇总负荷表…</p>';
+ try{
+  const d=await apiX('/api/analysis/load?source='+encodeURIComponent(source)
+   +'&granularity='+loadCtx.gran+'&group_by='+encodeURIComponent(loadCtx.group_by)
+   +'&run_id='+encodeURIComponent(loadCtx.run_id));
+  loadCtx.data=d;
+  if(d.source&&d.source!=='AUTO'&&!loadCtx.group_by)loadCtx.group_by=(LOAD_GROUPS[d.source]||[])[0][0];
+  renderLoad();
+ }catch(e){loadCtx.data={error:e.message||String(e)};viewLoadIntro();}
+}
+function loadControls(){
+ const d=loadCtx.data||{},src=d.source||'APS';
+ return '<div class="row" style="margin:8px 0">'+
+  '<label>计划来源 <select id="loadSrc" onchange="loadSetSrc(this.value)">'
+   +LOAD_SRC.map(([k,n])=>'<option value="'+k+'"'+((loadCtx.source||'AUTO')===k?' selected':'')+'>'+n+'</option>').join('')
+   +'</select></label>'+
+  '<label>分析粒度 <select id="loadGran" onchange="loadSetGran(this.value)">'
+   +LOAD_GRAN.map(([k,n])=>'<option value="'+k+'"'+(loadCtx.gran===k?' selected':'')+'>'+n+'</option>').join('')
+   +'</select></label>'+
+  '<label>分组维度 <select id="loadGroup" onchange="loadSetGroup(this.value)">'
+   +loadGroupOpts().map(([k,n])=>'<option value="'+k+'"'+((d.group_by||loadCtx.group_by)===k?' selected':'')+'>'+n+'</option>').join('')
+   +'</select></label>'+
+  '<button class="ghost" onclick="ctxGenerate()">重新生成</button>'+
+  '<button class="ghost" onclick="exportLoadCsv()">导出 CSV</button>'+
+  '<button onclick="exportLoadXlsx()">导出 Excel</button>'+
+  fullBtnHtml('loadTable')+'<span class="ctx-hint">右键可快速生成</span></div>';}
+function loadSetSrc(v){loadCtx.source=v;loadCtx.group_by='';ctxGenerate();}
+function loadSetGran(v){loadCtx.gran=v;ctxGenerate();}
+function loadSetGroup(v){loadCtx.group_by=v;ctxGenerate();}
+function renderLoad(){
+ const d=loadCtx.data;if(!d||d.error){viewLoadIntro();return;}
+ const s=d.summary||{},ml=d.metric_labels||{};
+ const cols=['period','group','task','qty','load','people','extra'];
+ const titles={period:'期间（'+d.granularity_label+'）',group:d.group_label,task:'明细行数',
+  qty:ml.qty||'数量',load:ml.load||'负荷',people:d.people_label||'当日占用人次',extra:ml.extra||'异常'};
+ const showRate=!!d.rate_available&&(d.rows||[]).some(r=>r.rate!==null&&r.rate!==undefined);
+ if(showRate){
+  const at=cols.indexOf('load')+1;
+  cols.splice(at,0,'rate','need_manning');
+  titles.rate=d.rate_label||'负荷率';
+  titles.need_manning=d.need_manning_label||'实际需求配员';
+ }
+ const fmt=showRate?{
+  rate:(v,r)=>(v===null||v===undefined)?'<span class="mut">—</span>':
+   '<span class="'+(Number(v)>100?'late':'')+'" title="人·时 '+pn(r.person_hours)+' / 可用 '+pn(r.capacity_hours)+'；'+esc(d.rate_basis||'')+'">'+esc(v)+'%</span>',
+  need_manning:(v,r)=>(v===null||v===undefined)?'<span class="mut">—</span>':
+   '<b title="负荷率 '+esc(r.rate)+'% × 标准配员 ≈ '+esc(v)+' 人（向上取整）">'+esc(v)+' 人</b>'
+ }:null;
+ const bars=(d.trend||[]).map(t=>{
+  const segs=(d.rows||[]).filter(r=>r.period===t.period).map((r,i)=>{
+   const w=Math.max(0,Math.min(100,Number(r.load||0)/(d.peak||1)*100));
+   const color=LOAD_COLORS[Math.max(0,(d.groups||[]).indexOf(r.group))%LOAD_COLORS.length];
+   return '<div class="seg" style="width:'+w+'%;background:'+color+'" title="'+esc(r.group)+' '+pn(r.load)+'"></div>';}).join('');
+  return '<div class="load-bar"><span class="lb">'+esc(t.label||t.period)+'</span><span class="track">'+segs+'</span>'
+   +'<span class="val">'+pn(t.load)+'</span></div>';}).join('');
+ $('view').innerHTML='<p class="mut">'+esc(d.source_label)+' · 方案 <b>'+esc(d.run_id)+'</b> · '
+  +esc(d.created_at||'')+' · 日期基准：'+esc(d.date_basis)+'</p>'+
+  '<div class="pack-stats"><div class="pack-stat"><div class="mut">期间数</div><b>'+s.periods+'</b> 个</div>'+
+  '<div class="pack-stat"><div class="mut">分组数</div><b>'+s.groups+'</b> 个</div>'+
+  '<div class="pack-stat"><div class="mut">明细行数</div><b>'+pn(s.tasks)+'</b></div>'+
+  '<div class="pack-stat"><div class="mut">'+esc(ml.load||'负荷合计')+'</div><b>'+pn(s.load)+'</b></div>'+
+  '<div class="pack-stat"><div class="mut">'+esc(ml.qty||'数量合计')+'</div><b>'+pn(s.qty)+'</b></div>'+
+  (showRate?'<div class="pack-stat"><div class="mut">综合负荷率</div><b'+(Number(s.rate)>100?' class="late"':'')+'>'+(s.rate==null?'—':pn(s.rate)+'%')+'</b>'+
+   '<div class="mut">可用工时 '+pn(s.capacity)+' 时</div></div>':'')+'</div>'+
+  loadControls()+
+  '<div class="load-chart"><b>负荷走势（按'+esc(d.granularity_label)+'堆叠：'+esc(d.group_label)+'）</b>'+(bars||'<div class="mut">无数据</div>')+'</div>'+
+  (showRate?'<div class="bom-legend" style="margin:6px 0">'+esc(d.rate_basis||'')+'；<b>实际需求配员 = 负荷率 × 标准配员（向上取整）</b>，反映该期间实际需要的岗位人数（如 28.8% × 30 ≈ 9 人）。线边出货等无产能约束的分组不计算负荷率与配员，负荷率超过 100% 标红。</div>':'')+
+  '<div id="loadTable" class="scroll">'+loadTableHtml(d,cols,titles,fmt)+'</div>';
+ restoreTableFull();}
+function exportLoadCsv(){const d=loadCtx.data;if(!d||!d.rows){return;}
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const ml=d.metric_labels||{},heads=['期间（'+d.granularity_label+'）',d.group_label,'明细行数',ml.qty,ml.load,d.people_label||'当日占用人次',ml.extra];
+ const showRate=!!d.rate_available&&(d.rows||[]).some(r=>r.rate!==null&&r.rate!==undefined);
+ if(showRate)heads.splice(5,0,'可用工时(时)',d.rate_label||'负荷率',d.need_manning_label||'实际需求配员');
+ const lines=[],rowLine=r=>{const v=[r.period,r.group,r.task,r.qty,r.load,r.people,loadExtraText(r,d.source)];
+  if(showRate)v.splice(5,0,r.capacity_hours??'',r.rate==null?'':r.rate+'%',r.need_manning==null?'':r.need_manning+' 人');
+  return v.map(q).join(',');};
+ // 包装按方式分组：每种方式单独一段、段首重复表头，和页面分段显示一致
+ const grouped=d.source==='PACK'&&d.group_by==='pack_mode';
+ if(grouped){
+  const periods=d.periods||[];
+  (d.groups||[]).forEach(g=>{
+   const rs=d.rows.filter(r=>r.group===g).sort((a,b)=>periods.indexOf(a.period)-periods.indexOf(b.period));
+   if(!rs.length)return;
+   lines.push(heads.map(q).join(','));rs.forEach(r=>lines.push(rowLine(r)));lines.push('');
+  });
+ }else{
+  lines.push(heads.map(q).join(','));d.rows.forEach(r=>lines.push(rowLine(r)));
+ }
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='load_'+String(d.source||'').toLowerCase()+'_'+loadCtx.gran+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportLoadXlsx(){const d=loadCtx.data;if(!d||!d.rows)return;
+ const ml=d.metric_labels||{},heads=['期间（'+d.granularity_label+'）',d.group_label,'明细行数',ml.qty,ml.load,d.people_label||'当日占用人次',ml.extra];
+ const showRate=!!d.rate_available&&(d.rows||[]).some(r=>r.rate!==null&&r.rate!==undefined);
+ if(showRate)heads.splice(5,0,'可用工时(时)',d.rate_label||'负荷率',d.need_manning_label||'实际需求配员');
+ const rows=d.rows.map(r=>{const v=[r.period,r.group,r.task,r.qty,r.load,r.people,loadExtraText(r,d.source)];
+  if(showRate)v.splice(5,0,r.capacity_hours??'',r.rate==null?'':r.rate+'%',r.need_manning==null?'':r.need_manning+' 人');
+  return v;});
+ dlXlsx(heads,rows,[1],'load_'+String(d.source||'').toLowerCase()+'_'+loadCtx.gran+'.xlsx');}
+const hideCtx=()=>{const m=$('ctxMenu');if(m)m.style.display='none';};
+function ctxGoto(t){hideCtx();tab(t);}
+document.addEventListener('click',e=>{if(!e.target.closest('#ctxMenu'))hideCtx();});
+document.addEventListener('scroll',hideCtx,true);
+window.addEventListener('resize',hideCtx);
+$('view').addEventListener('contextmenu',e=>{e.preventDefault();
+ const m=$('ctxMenu');m.style.display='block';
+ m.style.left=Math.min(e.clientX,window.innerWidth-260)+'px';
+ m.style.top=Math.min(e.clientY,window.innerHeight-210)+'px';});
+/* 缺件提醒：最近 N 天需生产零件的子件缺口 */
+const SHORT_COLS=['inv_code','inv_name','shop','net_qty','gross_qty','stock_qty','early_due','rows','so_count','prod_text','item_type','lead_days','level'];
+const SHORT_TITLES={inv_code:'缺件物料编码',inv_name:'缺件名称',shop:'车间',net_qty:'缺口数量',gross_qty:'毛需求',stock_qty:'可用库存',
+ early_due:'最早需求日',rows:'缺口行数',so_count:'涉及订单数',prod_text:'需生产零件',item_type:'物料类型',
+ lead_days:'提前期(天)',level:'BOM层级'};
+async function viewShortage(){setNav('shortage');
+ $('view').innerHTML='<p class="mut">正在读取最近 MRP 结果并计算缺件…</p>';
+ try{const q='days='+shortCtx.days+'&include_forecast='+(shortCtx.include_forecast?'1':'0')
+   +'&run_id='+encodeURIComponent(shortCtx.run_id);
+  shortCtx.data=await apiX('/api/analysis/shortage?'+q);renderShortage();
+ }catch(e){$('view').innerHTML='<p class="fail">缺件计算失败：'+esc(e.message||e)+'</p>';}}
+function shortFiltered(){const shop=shortCtx.shop||'';
+ const rows=(shortCtx.data&&shortCtx.data.items)||[];
+ return shop?rows.filter(r=>String(r.shop||'')===shop):rows;}
+function renderShortage(){const d=shortCtx.data;if(!d||d.error){$('view').innerHTML='<p class="fail">'+esc(d&&d.error||'无数据')+'</p>';return;}
+ const s=d.summary||{},rows=shortFiltered(),total=(d.items||[]).length;
+ const shortRowHtml=cols=>'<table><thead><tr>'+cols.map(c=>'<th>'+esc(SHORT_TITLES[c]||c)+'</th>').join('')+'</tr></thead><tbody>'
+  +(rows.length?rows.map(r=>'<tr class="short-row">'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join('')
+   :'<tr><td colspan="'+cols.length+'" class="short-empty">'+((d.items||[]).length?'当前车间筛选无缺件':'最近 '+d.days+' 天需生产零件的子件库存充足，无缺件')+'</td></tr>')+'</tbody></table>';
+ const parentCols=['so_code','inv_code','inv_name','shop','due_date','qty','so_type_text'];
+ const parentRows=(d.parents||[]).filter(p=>!shortCtx.shop||String(p.shop||'')===shortCtx.shop);
+ $('view').innerHTML='<p class="mut">MRP 批次 <b>'+esc(d.run_id)+'</b> · 范围 '+esc(d.date_from)+' ~ '+esc(d.date_to)
+  +' · 按需求交期筛选需生产零件，沿 BOM 下探统计子件净需求缺口（不重算 MRP）· 车间按需生产成品归属</p>'+
+  '<div class="row" style="margin:8px 0"><label>最近天数 <input id="shortDays" type="number" min="1" max="90" style="width:70px" value="'+d.days+'"></label>'+
+  '<label><input id="shortForecast" type="checkbox" '+(d.include_forecast?'checked':'')+'> 包含预示订单</label>'+
+  '<label>车间 <select id="shortShop" onchange="shortShopChanged()"><option value="">全部车间</option>'
+   +(d.shops||[]).map(x=>'<option value="'+esc(x)+'"'+(shortCtx.shop===x?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+
+  '<button onclick="shortRefresh()">重新获取</button><button class="ghost" onclick="exportShortageCsv()">导出缺件 CSV</button>'+
+  '<button onclick="exportShortageXlsx()">导出缺件 Excel</button>'+
+  fullBtnHtml('shortTable')+'<span class="mut">可见 '+rows.length+' / '+total+' 种缺件 · '+s.short_rows+' 个缺口行</span></div>'+
+  '<div class="pack-stats"><div class="pack-stat"><div class="mut">需生产零件</div><b>'+s.prod_kinds+'</b> 种 / '+s.prod_rows+' 行</div>'+
+  '<div class="pack-stat warnstat"><div class="mut">缺件种类</div><b>'+s.short_kinds+'</b> 种</div>'+
+  '<div class="pack-stat warnstat"><div class="mut">缺口总量</div><b>'+pn(s.short_qty)+'</b> 件</div>'+
+  '<div class="pack-stat"><div class="mut">涉及订单</div><b>'+s.so_count+'</b> 个</div></div>'+
+  '<div class="bom-legend">缺件行红底显示；「需生产零件」列出该子件 uplink 到的成品。<b>车间</b>按需生产成品（L0）的工艺路线工作中心 → 出勤日历车间归属，多个成品取第一个可归属的。<b>车间筛选</b>仅过滤表格显示，上方汇总统计仍为全部；导出 CSV 按当前筛选结果。缺口 = 子件毛需求 − 按低层码日期先后可分配库存（与当前 MRP 批次口径一致）。</div>'+
+  '<details style="margin:8px 0"><summary><b>需生产零件（'+parentRows.length+' 行）</b></summary>'+
+  '<div class="scroll" style="max-height:260px">'+table(parentCols,parentRows.map(p=>Object.assign({},p,{so_type_text:isForecastRow(p)?'预示':'正式'})),
+   {so_code:'发行号',inv_code:'零件编码',inv_name:'零件名称',shop:'车间',due_date:'需求交期',qty:'需求数量',so_type_text:'订单类型'})+'</div></details>'+
+  '<div id="shortTable" class="scroll">'+shortRowHtml(SHORT_COLS)+'</div>';
+ restoreTableFull();}
+function shortShopChanged(){shortCtx.shop=$('shortShop').value;renderShortage();}
+function exportShortageCsv(){const d=shortCtx.data;if(!d)return;
+ const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+ const cols=SHORT_COLS;
+ const lines=[cols.map(c=>q(SHORT_TITLES[c]||c)).join(',')];
+ shortFiltered().forEach(r=>lines.push(cols.map(c=>q(r[c])).join(',')));
+ const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+ a.download='shortage_'+d.days+'d'+(shortCtx.shop?'_'+shortCtx.shop:'')+'.csv';a.click();URL.revokeObjectURL(a.href);}
+function exportShortageXlsx(){const d=shortCtx.data;if(!d)return;
+ const rows=shortFiltered().map(r=>SHORT_COLS.map(c=>r[c]));
+ const tc=SHORT_COLS.map((c,i)=>c==='inv_code'?i:-1).filter(i=>i>=0);
+ dlXlsx(SHORT_COLS.map(c=>SHORT_TITLES[c]||c),rows,tc,'shortage_'+d.days+'d'+(shortCtx.shop?'_'+shortCtx.shop:'')+'.xlsx',
+  shortFiltered().map(()=>({fill:'FFFFF5F4'})));}
+function shortRefresh(){shortCtx.days=Number($('shortDays').value)||7;
+ shortCtx.include_forecast=!!$('shortForecast').checked;shortCtx.run_id='';viewShortage();}
+function setNav(t){activeNav=t;
+ // 未加载内容的页签给 empty 态：无手型光标、弱显示，避免误导用户以为点进去有数据
+ const has={order:!!cur.mid,pack:!!cur.pack,mrp:!!cur.mrp,bom:!!bomCtx.run_id,aps:!!cur.aps,
+            gantt:!!cur.aps,issue:!!(cur.mrp||cur.aps)};
+ document.querySelectorAll('.nav button').forEach(b=>{
+  const k=b.dataset.t;
+  b.classList.toggle('on',k===t);
+  b.classList.toggle('empty',Object.prototype.hasOwnProperty.call(has,k)&&!has[k]);});
+ if($('adminEntry'))$('adminEntry').classList.toggle('on',t==='admin');}
+function tab(t){
+ setNav(t);
+ const load={
+  order:()=>cur.mid?viewBatchLines(cur.mid,cur.batch):($('view').innerHTML='<p class="mut">请先在第 1 步点批次行的【查看明细】</p>'),
+  pack:()=>cur.mid?viewPackFor(cur.mid,cur.batch):($('view').innerHTML='<p class="mut">请先在第 1 步点批次行的【包装计划】</p>'),
+  mrp:()=>cur.mrp?viewMrpFor(cur.mrp):($('view').innerHTML='<p class="mut">请先在第 2 步点【看明细】</p>'),
+  bom:()=>bomCtx.run_id?viewBomFor(bomCtx.run_id):($('view').innerHTML='<p class="mut">请先在第 2 步点批次行的【BOM 视图】</p>'),
+  aps:()=>cur.aps?viewApsFor(cur.aps):($('view').innerHTML='<p class="mut">请先在第 3 步点【看任务】</p>'),
+  gantt:loadGantt,issue:loadIssue,admin:loadAdmin,map:loadMap,
+  load:viewLoad,shortage:viewShortage,dispatch:viewDispatch};(load[t]||load.order)();}
+/* 自动派单：接口已预留，算法规划中（见 docs/规划-自动派单.md） */
+function viewDispatch(){
+ $('view').innerHTML='<div class="card"><h3>自动派单 <span class="tag">规划中</span></h3>'+
+  '<p>根据 APS 计划结果 + 往期实际产出 + 当前出勤人员，把工序安排到具体员工生产。当前已完成架构规划与接口预留，派单算法待实现。</p>'+
+  '<div class="mut" style="line-height:1.9">'+
+  '<b>已预留接口</b>：POST /api/dispatch/generate（按 APS 批次生成）、GET /api/dispatch/runs|{run_id}/tasks|{run_id}/issues、'+
+  '员工/出勤维护（GET/POST /api/dispatch/employees、GET /api/dispatch/attendance）。<br>'+
+  '<b>数据模型</b>：employee / emp_attendance / actual_output / dispatch_run / dispatch_task / dispatch_issue（DDL 见规划文档）。<br>'+
+  '<b>与出勤日历衔接</b>：派单时段直接读车间日历的多时段配置，与 APS 计划、午休一致（阶段 55）。<br>'+
+  '<b>待确认</b>：员工主数据与往期实际来自 MES 哪张表、派单粒度（人/班组）、是否需回写 MES。详见 <code>docs/规划-自动派单.md</code>。'+
+  '</div></div>';}
+$('view').innerHTML='<p class="mut">当前步骤：订单信息。请点第 1 步批次行的【查看明细】或【二维汇总】。</p>';
+// 默认日期：今天 ~ 今天+90 天（用本地日期字符串，避免 UTC 时区偏移）
+function initDefaultDates(){
+ const pad=n=>String(n).padStart(2,'0');
+ const fmt=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+ const t=new Date();$('dateFrom').value=fmt(t);
+ t.setDate(t.getDate()+90);$('dateTo').value=fmt(t);}
+initDefaultDates();
+// 版本标签：从 health 拉取，部署后一眼看出服务器上是哪一版
+async function showVersion(){
+ try{const d=await api('/api/health');
+  const tag=$('verTag');
+  if(tag){tag.textContent='v'+d.version+' · 阶段'+d.stage+' · '+d.build_date;
+   tag.title='版本 '+d.version+'\n阶段 '+d.stage+'\n发版 '+d.build_date+'\n'+d.summary;}
+ }catch(e){const t=$('verTag');if(t)t.textContent='版本未知';}}
+initViewMode();dateFieldChanged();showSheet(1);snapshot();fillRuns();showVersion();
+</script>
+</body></html>

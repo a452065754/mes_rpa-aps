@@ -1,0 +1,7 @@
+{
+  "host": "<考勤库主机 IP>",
+  "db": "security_db",
+  "user": "<只读账号>",
+  "password": "<只读账号密码>",
+  "note": "考勤库只读账号；只同步到本地 plan.db，不写考勤库。另存为 attendance.json 后填写。"
+}
